@@ -141,10 +141,13 @@ body {
   background: rgba(11, 25, 44, 0.45);
   backdrop-filter: blur(4px);
   z-index: 20;
+  opacity: 1;
+  transition: opacity 0.25s ease;
 }
 
 .pause-overlay.hidden {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .pause-card {
