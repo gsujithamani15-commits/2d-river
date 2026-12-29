@@ -14,17 +14,18 @@ export class Boat {
     this.angularVelocity = 0;
 
     // Tuning for responsive, smooth water handling
-    this.thrust = 420;
+    this.thrust = 440;
     this.reverseThrust = 240;
-    this.turnSpeed = 3.4;
-    this.drag = 3.2;
-    this.angularDrag = 8.0;
-    this.maxSpeed = 240;
+    this.turnSpeed = 3.6;
+    this.forwardDrag = 1.45;   // Low resistance along the hull (momentum/glide)
+    this.lateralDrag = 4.6;    // Higher sideways resistance (allows controlled drift)
+    this.angularDrag = 8.5;
+    this.maxSpeed = 260;
 
     this.time = 0;
   }
 
-  update(dt, input, width, height) {
+  update(dt, input, width, height, current = { vx: 0, vy: 0 }) {
     this.time += dt;
 
     // Steering (Left / Right)
@@ -36,21 +37,35 @@ export class Boat {
     this.angularVelocity -= this.angularVelocity * Math.min(1, this.angularDrag * dt);
     this.angle += this.angularVelocity * dt;
 
-    // Forward / Reverse thrust along boat's heading
+    const cosA = Math.cos(this.angle);
+    const sinA = Math.sin(this.angle);
+
+    // Forward / Reverse acceleration along boat's heading
     let forwardInput = 0;
     if (input.up) forwardInput += 1;
     if (input.down) forwardInput -= 1;
 
-    const accel = forwardInput > 0 ? this.thrust : this.reverseThrust;
     if (forwardInput !== 0) {
-      this.vx += Math.cos(this.angle) * forwardInput * accel * dt;
-      this.vy += Math.sin(this.angle) * forwardInput * accel * dt;
+      const accel = forwardInput > 0 ? this.thrust : this.reverseThrust;
+      this.vx += cosA * forwardInput * accel * dt;
+      this.vy += sinA * forwardInput * accel * dt;
     }
 
-    // Water drag
-    const damping = Math.max(0, 1 - this.drag * dt);
-    this.vx *= damping;
-    this.vy *= damping;
+    // Velocity relative to the moving river water
+    const relVx = this.vx - current.vx;
+    const relVy = this.vy - current.vy;
+
+    // Project relative velocity onto hull forward & lateral axes
+    const forwardVel = relVx * cosA + relVy * sinA;
+    const lateralVel = -relVx * sinA + relVy * cosA;
+
+    // Apply anisotropic water resistance (momentum forward, drift resistance sideways)
+    const dampedForward = forwardVel * Math.max(0, 1 - this.forwardDrag * dt);
+    const dampedLateral = lateralVel * Math.max(0, 1 - this.lateralDrag * dt);
+
+    // Reconstruct world velocity by adding river current back
+    this.vx = current.vx + dampedForward * cosA - dampedLateral * sinA;
+    this.vy = current.vy + dampedForward * sinA + dampedLateral * cosA;
 
     // Clamp max speed
     const speed = Math.hypot(this.vx, this.vy);

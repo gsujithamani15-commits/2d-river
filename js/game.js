@@ -56,7 +56,8 @@ export class Game {
   update(dt) {
     const { width, height } = this.canvasManager;
     this.environment.update(dt);
-    this.boat.update(dt, this.input, width, height);
+    const current = this.environment.getCurrentAt(this.boat.x, this.boat.y, width, height);
+    this.boat.update(dt, this.input, width, height, current);
   }
 
   render() {

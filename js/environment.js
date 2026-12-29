@@ -106,6 +106,31 @@ export class RiverEnvironment {
     };
   }
 
+  /**
+   * Returns the river current velocity vector { vx, vy } at (x, y).
+   * Current flows downstream (+Y) and follows the river's curve,
+   * strongest in the center of the channel and gentler near the banks.
+   */
+  getCurrentAt(x, y, width, height) {
+    const ny = Math.max(0, Math.min(1, y / height));
+    const { left, right, center } = this.getBankEdges(ny, width);
+    const halfWidth = (right - left) * 0.5;
+
+    // Normalized distance from river center (-1..1), clamped
+    const distNorm = Math.min(1, Math.abs(x - center) / Math.max(1, halfWidth));
+    // Parabolic flow profile: strongest at center, weaker near banks
+    const profile = Math.max(0.25, 1 - distNorm * distNorm * 0.75);
+
+    // Approximate centerline slope dCenter/dy for natural bend flow
+    const dCenterDy = (Math.cos(ny * Math.PI * 2.2) * 0.055 * Math.PI * 2.2 * width) / Math.max(1, height);
+
+    const baseSpeed = 48 * profile;
+    return {
+      vx: dCenterDy * baseSpeed,
+      vy: baseSpeed,
+    };
+  }
+
   render(ctx, width, height) {
     this.drawWater(ctx, width, height);
     this.drawWaterCurrents(ctx, width, height);
