@@ -102,7 +102,9 @@ export class Boat {
 
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle);
+    // Gentle water rocking + subtle turn lean
+    const rock = Math.sin(this.time * 3.5) * 0.045 + this.angularVelocity * 0.025;
+    ctx.rotate(this.angle + rock);
 
     // Wake ripples behind the boat when moving
     if (speed > 12) {

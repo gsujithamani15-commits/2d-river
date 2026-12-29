@@ -4,6 +4,7 @@ import { Boat } from './boat.js';
 import { Camera } from './camera.js';
 import { HUD } from './hud.js';
 import { SoundManager } from './audio.js';
+import { EffectsManager } from './effects.js';
 import {
   resolveRiverbankCollision,
   resolveRockCollisions,
@@ -28,6 +29,7 @@ export class Game {
     this.input = new InputHandler();
     this.camera = new Camera(canvasManager.width, canvasManager.height);
     this.sound = new SoundManager();
+    this.effects = new EffectsManager();
     this.hud = new HUD({
       onTogglePause: () => this.togglePause(),
       onRestart: () => this.restart(),
@@ -44,6 +46,7 @@ export class Game {
 
     this.environment.setLevel(this.level);
     this.environment.destinationUnlocked = false;
+    this.effects.clear();
     this.boat = this.createBoat();
 
     this.loop = this.loop.bind(this);
@@ -93,6 +96,7 @@ export class Game {
     this.targetB = false;
     this.environment.setLevel(this.level);
     this.environment.destinationUnlocked = false;
+    this.effects.clear();
     this.boat = this.createBoat();
     this.camera.x = 0;
     this.camera.y = 0;
@@ -144,6 +148,7 @@ export class Game {
   }
 
   update(dt) {
+    this.effects.update(dt);
     if (this.isPaused || this.isCompleted) return;
 
     const { width, height } = this.canvasManager;
@@ -152,7 +157,13 @@ export class Game {
 
     const current = this.environment.getCurrentAt(this.boat.x, this.boat.y, width, height);
     this.boat.update(dt, this.input, width, height, current);
-    this.sound.updateBoatSpeed(Math.hypot(this.boat.vx, this.boat.vy), this.boat.maxSpeed);
+    const boatSpeed = Math.hypot(this.boat.vx, this.boat.vy);
+    this.sound.updateBoatSpeed(boatSpeed, this.boat.maxSpeed);
+
+    // Occasional splash particles when moving fast
+    if (boatSpeed > 80 && Math.random() < 0.35) {
+      this.effects.spawnSplash(this.boat.x, this.boat.y, 1);
+    }
 
     // Separate collision resolution for static and dynamic obstacles
     let collided = resolveRiverbankCollision(this.boat, this.environment, width, height);
@@ -164,6 +175,7 @@ export class Game {
     collided = resolveFallenLogCollisions(this.boat, this.environment.getDynamicLogSegments(width, height), width, height) || collided;
     if (collided) {
       this.sound.playCollision();
+      this.effects.spawnCollisionEffect(this.boat.x, this.boat.y);
     }
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
@@ -173,6 +185,7 @@ export class Game {
     if (itemPoints > 0) {
       this.score += itemPoints;
       this.sound.playCollectible();
+      this.effects.spawnFloatingText(this.boat.x, this.boat.y - 20, `+${itemPoints}`, '#facc15');
     }
     this.targetA = this.environment.collectibles.some((c) => c.type === 'artifact' && c.collected);
 
@@ -181,6 +194,7 @@ export class Game {
     if (secretBonus > 0) {
       this.score += secretBonus;
       this.sound.playDiscovery();
+      this.effects.spawnFloatingText(this.boat.x, this.boat.y - 26, `+${secretBonus} Secret!`, '#34d399');
     }
     this.targetB = this.environment.secretPassages.some((p) => p.discovered);
 
@@ -206,6 +220,7 @@ export class Game {
         this.progress = 1;
         this.isCompleted = true;
         this.sound.playVictory();
+        this.effects.spawnVictoryConfetti(width, height);
       }
       this.syncHUD();
       return;
@@ -225,6 +240,7 @@ export class Game {
     this.camera.apply(ctx);
     this.environment.render(ctx, width, height);
     this.boat.render(ctx);
+    this.effects.render(ctx);
     this.camera.restore(ctx);
   }
 }
