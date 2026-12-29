@@ -1,4 +1,6 @@
 import { RiverEnvironment } from './environment.js';
+import { InputHandler } from './input.js';
+import { Boat } from './boat.js';
 
 /**
  * Core Game class managing the requestAnimationFrame loop,
@@ -13,6 +15,11 @@ export class Game {
     this.rafId = null;
 
     this.environment = new RiverEnvironment();
+    this.input = new InputHandler();
+    this.boat = new Boat(
+      canvasManager.width * 0.36,
+      canvasManager.height * 0.72
+    );
 
     this.loop = this.loop.bind(this);
   }
@@ -47,7 +54,9 @@ export class Game {
   }
 
   update(dt) {
+    const { width, height } = this.canvasManager;
     this.environment.update(dt);
+    this.boat.update(dt, this.input, width, height);
   }
 
   render() {
@@ -56,5 +65,6 @@ export class Game {
 
     ctx.clearRect(0, 0, width, height);
     this.environment.render(ctx, width, height);
+    this.boat.render(ctx);
   }
 }
