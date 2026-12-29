@@ -49,6 +49,7 @@ export class RiverEnvironment {
 
     this.island = null;
     this.fallenLogs = [];
+    this.dynamicLogs = [];
     this.rocks = [];
     this.secretPassages = [];
     this.collectibles = [];
@@ -73,6 +74,9 @@ export class RiverEnvironment {
       ];
       this.fallenLogs = [
         { x1: 0.32, y1: 0.25, x2: 0.44, y2: 0.28, radius: 9 },
+      ];
+      this.dynamicLogs = [
+        { x: 0.50, y: 0.18, length: 0.08, radius: 8, speed: 0.045, angle: 0.15 },
       ];
       this.secretPassages = [
         { x: 0.26, y: 0.45, radius: 26, discovered: false, bonus: 300 },
@@ -105,6 +109,10 @@ export class RiverEnvironment {
         { x1: 0.28, y1: 0.42, x2: 0.38, y2: 0.45, radius: 9 },
         { x1: 0.61, y1: 0.26, x2: 0.71, y2: 0.23, radius: 9 },
         { x1: 0.34, y1: 0.58, x2: 0.42, y2: 0.56, radius: 8 },
+      ];
+      this.dynamicLogs = [
+        { x: 0.37, y: 0.15, length: 0.07, radius: 8, speed: 0.065, angle: -0.2 },
+        { x: 0.63, y: 0.45, length: 0.08, radius: 8, speed: 0.055, angle: 0.25 },
       ];
       this.secretPassages = [
         { x: 0.72, y: 0.55, radius: 26, discovered: false, bonus: 300 },
@@ -152,6 +160,14 @@ export class RiverEnvironment {
 
   update(dt) {
     this.time += dt;
+
+    // Move dynamic drifting logs downstream and wrap around
+    for (const dlog of this.dynamicLogs) {
+      dlog.y += dlog.speed * dt;
+      if (dlog.y > 1.08) {
+        dlog.y = -0.08;
+      }
+    }
   }
 
   /**
@@ -210,6 +226,7 @@ export class RiverEnvironment {
     this.drawDestination(ctx, width, height, this.destinationUnlocked);
     this.drawCollectibles(ctx, width, height);
     this.drawFallenLogs(ctx, width, height);
+    this.drawDynamicLogs(ctx, width, height);
     this.drawLilyPads(ctx, width, height);
     this.drawRocks(ctx, width, height);
     this.drawReeds(ctx, width, height);
@@ -408,6 +425,52 @@ export class RiverEnvironment {
   }
 
   /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -468,6 +531,52 @@ export class RiverEnvironment {
           ctx.fill();
         }
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -726,6 +835,52 @@ export class RiverEnvironment {
   }
 
   /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -791,6 +946,52 @@ export class RiverEnvironment {
     }
   }
 
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
   drawFallenLogs(ctx, width, height) {
     for (const log of this.fallenLogs) {
       const x1 = log.x1 * width;
@@ -841,6 +1042,52 @@ export class RiverEnvironment {
     }
   }
 
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
   drawLilyPads(ctx, width, height) {
     for (const pad of this.lilyPads) {
       const x = pad.x * width;
@@ -867,6 +1114,52 @@ export class RiverEnvironment {
         ctx.arc(0, -1, pad.r * 0.16, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -1055,6 +1348,52 @@ export class RiverEnvironment {
   }
 
   /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -1115,6 +1454,52 @@ export class RiverEnvironment {
           ctx.fill();
         }
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -1293,6 +1678,52 @@ export class RiverEnvironment {
   }
 
   /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -1353,6 +1784,52 @@ export class RiverEnvironment {
           ctx.fill();
         }
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }
@@ -1573,6 +2050,52 @@ export class RiverEnvironment {
   }
 
   /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -1633,6 +2156,52 @@ export class RiverEnvironment {
           ctx.fill();
         }
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Returns segment endpoints for dynamic logs for collision detection.
+   */
+  getDynamicLogSegments(width, height) {
+    return this.dynamicLogs.map((dlog) => {
+      const cx = dlog.x * width;
+      const cy = dlog.y * height;
+      const halfLen = (dlog.length * width) * 0.5;
+      const dx = Math.cos(dlog.angle) * halfLen;
+      const dy = Math.sin(dlog.angle) * halfLen;
+      return {
+        x1: (cx - dx) / width,
+        y1: (cy - dy) / height,
+        x2: (cx + dx) / width,
+        y2: (cy + dy) / height,
+        radius: dlog.radius,
+      };
+    });
+  }
+
+  drawDynamicLogs(ctx, width, height) {
+    const segments = this.getDynamicLogSegments(width, height);
+    for (const seg of segments) {
+      const x1 = seg.x1 * width;
+      const y1 = seg.y1 * height;
+      const x2 = seg.x2 * width;
+      const y2 = seg.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -seg.radius, length, seg.radius * 2, seg.radius);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.restore();
     }

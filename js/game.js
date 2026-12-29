@@ -139,13 +139,14 @@ export class Game {
     const current = this.environment.getCurrentAt(this.boat.x, this.boat.y, width, height);
     this.boat.update(dt, this.input, width, height, current);
 
-    // Separate collision resolution for each obstacle type
+    // Separate collision resolution for static and dynamic obstacles
     resolveRiverbankCollision(this.boat, this.environment, width, height);
     resolveRockCollisions(this.boat, this.environment.rocks, width, height);
     if (this.environment.island) {
       resolveIslandCollision(this.boat, this.environment.island, width, height);
     }
     resolveFallenLogCollisions(this.boat, this.environment.fallenLogs, width, height);
+    resolveFallenLogCollisions(this.boat, this.environment.getDynamicLogSegments(width, height), width, height);
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
 
