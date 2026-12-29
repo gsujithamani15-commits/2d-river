@@ -1,9 +1,11 @@
 /**
- * Manages the on-screen HUD elements:
- * score, timer, current level, progress bar, pause, and restart controls.
+ * Manages the on-screen HUD elements and game screens:
+ * Main Menu, Level Introduction, Pause Menu, Level Complete,
+ * Game Over, and Final Victory.
  */
 export class HUD {
-  constructor({ onTogglePause, onRestart, onToggleMute }) {
+  constructor(callbacks) {
+    this.callbacks = callbacks;
     this.scoreEl = document.getElementById('hud-score');
     this.timerEl = document.getElementById('hud-timer');
     this.levelEl = document.getElementById('hud-level');
@@ -12,24 +14,26 @@ export class HUD {
     this.muteBtn = document.getElementById('btn-mute');
     this.pauseBtn = document.getElementById('btn-pause');
     this.restartBtn = document.getElementById('btn-restart');
-    this.pauseOverlay = document.getElementById('pause-overlay');
-    this.overlayTitle = this.pauseOverlay.querySelector('h2');
-    this.overlayText = this.pauseOverlay.querySelector('p');
     this.tutorialBanner = document.getElementById('tutorial-banner');
-    this.victoryStatsEl = document.getElementById('victory-stats');
-    this.victoryScoreEl = document.getElementById('victory-score');
-    this.victoryTimeEl = document.getElementById('victory-time');
-    this.playAgainBtn = document.getElementById('btn-play-again');
     this.objTargetAEl = document.getElementById('obj-target-a');
     this.objTargetBEl = document.getElementById('obj-target-b');
 
-    this.muteBtn.addEventListener('click', () => onToggleMute());
-    this.pauseBtn.addEventListener('click', () => onTogglePause());
-    this.restartBtn.addEventListener('click', () => onRestart());
-    this.playAgainBtn.addEventListener('click', () => onRestart());
+    this.overlay = document.getElementById('screen-overlay');
+    this.screenTitle = document.getElementById('screen-title');
+    this.screenSubtitle = document.getElementById('screen-subtitle');
+    this.screenStats = document.getElementById('screen-stats');
+    this.screenScore = document.getElementById('screen-score');
+    this.screenTime = document.getElementById('screen-time');
+    this.screenActions = document.getElementById('screen-actions');
+
+    this.lastScreen = null;
+
+    this.muteBtn.addEventListener('click', () => callbacks.onToggleMute());
+    this.pauseBtn.addEventListener('click', () => callbacks.onTogglePause());
+    this.restartBtn.addEventListener('click', () => callbacks.onRestart());
   }
 
-  update({ score, time, level, progress, isPaused, isCompleted, showTutorial, targetA, targetB, isMuted }) {
+  update({ screen, score, time, level, progress, showTutorial, targetA, targetB, isMuted }) {
     this.scoreEl.textContent = Math.floor(score).toString();
     this.timerEl.textContent = this.formatTime(time);
     this.levelEl.textContent = level.toString();
@@ -44,23 +48,80 @@ export class HUD {
     this.objTargetBEl.classList.toggle('completed', Boolean(targetB));
 
     this.muteBtn.textContent = isMuted ? 'Unmute' : 'Mute';
-    this.pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+    this.pauseBtn.textContent = screen === 'paused' ? 'Resume' : 'Pause';
     this.tutorialBanner.classList.toggle('hidden', !showTutorial);
 
-    if (isCompleted) {
-      this.overlayTitle.textContent = 'Victory!';
-      this.overlayText.textContent = 'You navigated the river and reached the destination!';
-      this.victoryScoreEl.textContent = Math.floor(score).toString();
-      this.victoryTimeEl.textContent = this.formatTime(time);
-      this.victoryStatsEl.classList.remove('hidden');
-      this.playAgainBtn.classList.remove('hidden');
-      this.pauseOverlay.classList.remove('hidden');
-    } else {
-      this.overlayTitle.textContent = 'Paused';
-      this.overlayText.textContent = 'Press Pause or P to resume';
-      this.victoryStatsEl.classList.add('hidden');
-      this.playAgainBtn.classList.add('hidden');
-      this.pauseOverlay.classList.toggle('hidden', !isPaused);
+    if (screen !== this.lastScreen) {
+      this.lastScreen = screen;
+      this.renderScreen(screen, level, score, time);
+    } else if (screen === 'victory' || screen === 'level_complete' || screen === 'game_over') {
+      this.screenScore.textContent = Math.floor(score).toString();
+      this.screenTime.textContent = this.formatTime(time);
+    }
+  }
+
+  renderScreen(screen, level, score, time) {
+    if (screen === 'playing') {
+      this.overlay.classList.add('hidden');
+      return;
+    }
+
+    this.overlay.classList.remove('hidden');
+    this.screenActions.innerHTML = '';
+
+    const addBtn = (label, onClick, secondary = false) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = secondary ? 'hud-btn hud-btn-secondary' : 'hud-btn';
+      btn.textContent = label;
+      btn.addEventListener('click', onClick);
+      this.screenActions.appendChild(btn);
+    };
+
+    if (screen === 'menu') {
+      this.screenTitle.textContent = 'River Journey';
+      this.screenSubtitle.textContent = 'Steer your wooden boat, avoid obstacles, find hidden coves, and collect the Golden Artifact.';
+      this.screenStats.classList.add('hidden');
+      addBtn('Start Journey', () => this.callbacks.onStartGame());
+    } else if (screen === 'level_intro') {
+      this.screenTitle.textContent = level === 1 ? 'Level 1: The Gentle Bend' : 'Level 2: The Turbulent Island';
+      this.screenSubtitle.textContent = level === 1
+        ? 'Complete both objectives (Golden Artifact & Hidden Passage) to unlock the finish line.'
+        : 'Stronger currents and tighter channels ahead. Complete both objectives to win!';
+      this.screenStats.classList.add('hidden');
+      addBtn('Sail Now', () => this.callbacks.onBeginLevel());
+      addBtn('Main Menu', () => this.callbacks.onMainMenu(), true);
+    } else if (screen === 'paused') {
+      this.screenTitle.textContent = 'Paused';
+      this.screenSubtitle.textContent = 'Press Resume or P to continue sailing.';
+      this.screenStats.classList.add('hidden');
+      addBtn('Resume', () => this.callbacks.onTogglePause());
+      addBtn('Restart', () => this.callbacks.onRestart(), true);
+      addBtn('Main Menu', () => this.callbacks.onMainMenu(), true);
+    } else if (screen === 'level_complete') {
+      this.screenTitle.textContent = 'Level 1 Complete!';
+      this.screenSubtitle.textContent = 'Great navigation! Ready for the turbulent waters of Level 2?';
+      this.screenScore.textContent = Math.floor(score).toString();
+      this.screenTime.textContent = this.formatTime(time);
+      this.screenStats.classList.remove('hidden');
+      addBtn('Next Level', () => this.callbacks.onNextLevel());
+      addBtn('Restart', () => this.callbacks.onRestart(), true);
+    } else if (screen === 'game_over') {
+      this.screenTitle.textContent = 'Game Over';
+      this.screenSubtitle.textContent = 'Your boat took too many hard hits from river obstacles.';
+      this.screenScore.textContent = Math.floor(score).toString();
+      this.screenTime.textContent = this.formatTime(time);
+      this.screenStats.classList.remove('hidden');
+      addBtn('Try Again', () => this.callbacks.onRetryLevel());
+      addBtn('Main Menu', () => this.callbacks.onMainMenu(), true);
+    } else if (screen === 'victory') {
+      this.screenTitle.textContent = 'Victory!';
+      this.screenSubtitle.textContent = 'You conquered the river and completed all objectives!';
+      this.screenScore.textContent = Math.floor(score).toString();
+      this.screenTime.textContent = this.formatTime(time);
+      this.screenStats.classList.remove('hidden');
+      addBtn('Play Again', () => this.callbacks.onRestart());
+      addBtn('Main Menu', () => this.callbacks.onMainMenu(), true);
     }
   }
 

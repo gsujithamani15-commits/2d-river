@@ -202,6 +202,14 @@ body {
   display: none;
 }
 
+.screen-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 .hud-objectives {
   position: absolute;
   top: 84px;

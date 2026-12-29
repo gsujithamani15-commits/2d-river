@@ -21,7 +21,7 @@ export class Game {
     this.canvasManager = canvasManager;
     this.ctx = canvasManager.ctx;
     this.isRunning = false;
-    this.isPaused = false;
+    this.screen = 'menu'; // menu | level_intro | playing | paused | level_complete | game_over | victory
     this.lastTimestamp = 0;
     this.rafId = null;
 
@@ -31,8 +31,13 @@ export class Game {
     this.sound = new SoundManager();
     this.effects = new EffectsManager();
     this.hud = new HUD({
+      onStartGame: () => this.startGame(),
+      onBeginLevel: () => this.beginLevel(),
       onTogglePause: () => this.togglePause(),
       onRestart: () => this.restart(),
+      onNextLevel: () => this.nextLevel(),
+      onRetryLevel: () => this.retryLevel(),
+      onMainMenu: () => this.goToMainMenu(),
       onToggleMute: () => this.toggleMute(),
     });
 
@@ -40,9 +45,11 @@ export class Game {
     this.elapsedTime = 0;
     this.level = 1;
     this.progress = 0;
-    this.isCompleted = false;
-    this.targetA = false; // Golden River Artifact
-    this.targetB = false; // Hidden River Passage
+    this.targetA = false;
+    this.targetB = false;
+    this.hits = 0;
+    this.maxHits = 5;
+    this.hitCooldown = 0;
 
     this.environment.setLevel(this.level);
     this.environment.destinationUnlocked = false;
@@ -80,8 +87,61 @@ export class Game {
     this.syncHUD();
   }
 
+  startGame() {
+    this.sound.init();
+    this.score = 0;
+    this.elapsedTime = 0;
+    this.level = 1;
+    this.setupLevel(1);
+    this.screen = 'level_intro';
+    this.syncHUD();
+  }
+
+  beginLevel() {
+    this.sound.init();
+    this.screen = 'playing';
+    this.syncHUD();
+  }
+
+  nextLevel() {
+    this.level = 2;
+    this.setupLevel(2);
+    this.screen = 'level_intro';
+    this.syncHUD();
+  }
+
+  retryLevel() {
+    this.setupLevel(this.level);
+    this.screen = 'playing';
+    this.syncHUD();
+  }
+
+  goToMainMenu() {
+    this.screen = 'menu';
+    this.setupLevel(1);
+    this.syncHUD();
+  }
+
+  setupLevel(level) {
+    this.progress = 0;
+    this.targetA = false;
+    this.targetB = false;
+    this.hits = 0;
+    this.hitCooldown = 0;
+    this.environment.setLevel(level);
+    this.environment.destinationUnlocked = false;
+    this.effects.clear();
+    this.boat = this.createBoat();
+    this.camera.x = 0;
+    this.camera.y = 0;
+  }
+
   togglePause() {
-    this.isPaused = !this.isPaused;
+    if (this.screen === 'playing') {
+      this.screen = 'paused';
+    } else if (this.screen === 'paused') {
+      this.screen = 'playing';
+    }
     this.syncHUD();
   }
 
@@ -89,29 +149,19 @@ export class Game {
     this.score = 0;
     this.elapsedTime = 0;
     this.level = 1;
-    this.progress = 0;
-    this.isPaused = false;
-    this.isCompleted = false;
-    this.targetA = false;
-    this.targetB = false;
-    this.environment.setLevel(this.level);
-    this.environment.destinationUnlocked = false;
-    this.effects.clear();
-    this.boat = this.createBoat();
-    this.camera.x = 0;
-    this.camera.y = 0;
+    this.setupLevel(1);
+    this.screen = 'playing';
     this.syncHUD();
   }
 
   syncHUD() {
     this.hud.update({
+      screen: this.screen,
       score: this.score,
       time: this.elapsedTime,
       level: this.level,
       progress: this.progress,
-      isPaused: this.isPaused,
-      isCompleted: this.isCompleted,
-      showTutorial: this.level === 1 && this.elapsedTime < 8 && !this.isCompleted,
+      showTutorial: this.screen === 'playing' && this.level === 1 && this.elapsedTime < 8,
       targetA: this.targetA,
       targetB: this.targetB,
       isMuted: this.sound.isMuted,
@@ -149,7 +199,9 @@ export class Game {
 
   update(dt) {
     this.effects.update(dt);
-    if (this.isPaused || this.isCompleted) return;
+    if (this.screen !== 'playing') return;
+
+    if (this.hitCooldown > 0) this.hitCooldown -= dt;
 
     const { width, height } = this.canvasManager;
     this.elapsedTime += dt;
@@ -176,6 +228,15 @@ export class Game {
     if (collided) {
       this.sound.playCollision();
       this.effects.spawnCollisionEffect(this.boat.x, this.boat.y);
+      if (this.hitCooldown <= 0) {
+        this.hits += 1;
+        this.hitCooldown = 1.0;
+        if (this.hits >= this.maxHits) {
+          this.screen = 'game_over';
+          this.syncHUD();
+          return;
+        }
+      }
     }
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
@@ -208,17 +269,14 @@ export class Game {
 
     if (this.environment.destinationUnlocked && distToDest < this.environment.destination.radius + 12) {
       if (this.level === 1) {
-        this.level = 2;
         this.score += 250;
-        this.targetA = false;
-        this.targetB = false;
-        this.environment.setLevel(this.level);
-        this.environment.destinationUnlocked = false;
-        this.boat = this.createBoat();
+        this.progress = 1;
+        this.screen = 'level_complete';
+        this.sound.playDiscovery();
       } else {
         this.score += 500;
         this.progress = 1;
-        this.isCompleted = true;
+        this.screen = 'victory';
         this.sound.playVictory();
         this.effects.spawnVictoryConfetti(width, height);
       }
