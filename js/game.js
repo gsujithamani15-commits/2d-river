@@ -36,8 +36,11 @@ export class Game {
     this.level = 1;
     this.progress = 0;
     this.isCompleted = false;
+    this.targetA = false; // Golden River Artifact
+    this.targetB = false; // Hidden River Passage
 
     this.environment.setLevel(this.level);
+    this.environment.destinationUnlocked = false;
     this.boat = this.createBoat();
 
     this.loop = this.loop.bind(this);
@@ -73,7 +76,10 @@ export class Game {
     this.progress = 0;
     this.isPaused = false;
     this.isCompleted = false;
+    this.targetA = false;
+    this.targetB = false;
     this.environment.setLevel(this.level);
+    this.environment.destinationUnlocked = false;
     this.boat = this.createBoat();
     this.camera.x = 0;
     this.camera.y = 0;
@@ -89,6 +95,8 @@ export class Game {
       isPaused: this.isPaused,
       isCompleted: this.isCompleted,
       showTutorial: this.level === 1 && this.elapsedTime < 8 && !this.isCompleted,
+      targetA: this.targetA,
+      targetB: this.targetB,
     });
   }
 
@@ -141,28 +149,36 @@ export class Game {
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
 
-    // Check collectibles (coins, stars, treasure)
+    // Check collectibles (coins, stars, treasure, golden artifact)
     const itemPoints = this.environment.checkCollectibles(this.boat.x, this.boat.y, width, height);
     if (itemPoints > 0) {
       this.score += itemPoints;
     }
+    this.targetA = this.environment.collectibles.some((c) => c.type === 'artifact' && c.collected);
 
     // Check secret river passages
     const secretBonus = this.environment.checkSecretPassages(this.boat.x, this.boat.y, width, height);
     if (secretBonus > 0) {
       this.score += secretBonus;
     }
+    this.targetB = this.environment.secretPassages.some((p) => p.discovered);
 
-    // Check destination reached
+    // Unlock destination only when both objectives are completed
+    this.environment.destinationUnlocked = this.targetA && this.targetB;
+
+    // Check destination reached (only if unlocked)
     const destX = this.environment.destination.x * width;
     const destY = this.environment.destination.y * height;
     const distToDest = Math.hypot(this.boat.x - destX, this.boat.y - destY);
 
-    if (distToDest < this.environment.destination.radius + 12) {
+    if (this.environment.destinationUnlocked && distToDest < this.environment.destination.radius + 12) {
       if (this.level === 1) {
         this.level = 2;
         this.score += 250;
+        this.targetA = false;
+        this.targetB = false;
         this.environment.setLevel(this.level);
+        this.environment.destinationUnlocked = false;
         this.boat = this.createBoat();
       } else {
         this.score += 500;

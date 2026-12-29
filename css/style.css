@@ -201,3 +201,31 @@ body {
 .hud-btn.hidden {
   display: none;
 }
+
+.hud-objectives {
+  position: absolute;
+  top: 84px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(11, 25, 44, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(186, 230, 253, 0.2);
+  color: #f0f9ff;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.obj-item {
+  color: #cbd5e1;
+  transition: color 0.2s ease;
+}
+
+.obj-item.completed {
+  color: #34d399;
+  font-weight: 600;
+}

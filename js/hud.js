@@ -19,13 +19,15 @@ export class HUD {
     this.victoryScoreEl = document.getElementById('victory-score');
     this.victoryTimeEl = document.getElementById('victory-time');
     this.playAgainBtn = document.getElementById('btn-play-again');
+    this.objTargetAEl = document.getElementById('obj-target-a');
+    this.objTargetBEl = document.getElementById('obj-target-b');
 
     this.pauseBtn.addEventListener('click', () => onTogglePause());
     this.restartBtn.addEventListener('click', () => onRestart());
     this.playAgainBtn.addEventListener('click', () => onRestart());
   }
 
-  update({ score, time, level, progress, isPaused, isCompleted, showTutorial }) {
+  update({ score, time, level, progress, isPaused, isCompleted, showTutorial, targetA, targetB }) {
     this.scoreEl.textContent = Math.floor(score).toString();
     this.timerEl.textContent = this.formatTime(time);
     this.levelEl.textContent = level.toString();
@@ -33,6 +35,11 @@ export class HUD {
     const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
     this.progressFillEl.style.width = `${pct}%`;
     this.progressTextEl.textContent = `${pct}%`;
+
+    this.objTargetAEl.textContent = `${targetA ? '✓' : '○'} Target A: Golden River Artifact`;
+    this.objTargetAEl.classList.toggle('completed', Boolean(targetA));
+    this.objTargetBEl.textContent = `${targetB ? '✓' : '○'} Target B: Hidden River Passage`;
+    this.objTargetBEl.classList.toggle('completed', Boolean(targetB));
 
     this.pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
     this.tutorialBanner.classList.toggle('hidden', !showTutorial);

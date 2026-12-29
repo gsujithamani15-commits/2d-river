@@ -81,6 +81,7 @@ export class RiverEnvironment {
         { type: 'coin', x: 0.46, y: 0.62, radius: 10, points: 50, collected: false },
         { type: 'coin', x: 0.55, y: 0.45, radius: 10, points: 50, collected: false },
         { type: 'star', x: 0.48, y: 0.24, radius: 13, points: 150, collected: false },
+        { type: 'artifact', x: 0.62, y: 0.58, radius: 14, points: 250, collected: false },
         { type: 'treasure', x: 0.26, y: 0.45, radius: 14, points: 250, collected: false },
       ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
@@ -113,6 +114,7 @@ export class RiverEnvironment {
         { type: 'coin', x: 0.64, y: 0.66, radius: 10, points: 50, collected: false },
         { type: 'star', x: 0.36, y: 0.36, radius: 13, points: 150, collected: false },
         { type: 'star', x: 0.64, y: 0.34, radius: 13, points: 150, collected: false },
+        { type: 'artifact', x: 0.36, y: 0.25, radius: 14, points: 250, collected: false },
         { type: 'treasure', x: 0.72, y: 0.55, radius: 14, points: 250, collected: false },
       ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
@@ -205,7 +207,7 @@ export class RiverEnvironment {
     if (this.island) {
       this.drawIsland(ctx, width, height);
     }
-    this.drawDestination(ctx, width, height);
+    this.drawDestination(ctx, width, height, this.destinationUnlocked);
     this.drawCollectibles(ctx, width, height);
     this.drawFallenLogs(ctx, width, height);
     this.drawLilyPads(ctx, width, height);
@@ -264,17 +266,17 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
-  drawDestination(ctx, width, height) {
+  drawDestination(ctx, width, height, unlocked = false) {
     const dx = this.destination.x * width;
     const dy = this.destination.y * height;
     const r = this.destination.radius;
-    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+    const pulse = unlocked ? 1 + Math.sin(this.time * 3.5) * 0.1 : 1;
 
     ctx.save();
     ctx.translate(dx, dy);
 
     // Finish line banner across the channel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -284,23 +286,30 @@ export class RiverEnvironment {
     ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner finish zone
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillStyle = unlocked ? 'rgba(16, 185, 129, 0.28)' : 'rgba(100, 116, 139, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center flag / buoy marker
-    ctx.fillStyle = '#34d399';
+    // Center flag / lock indicator
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (!unlocked) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', 0, r + 14);
+    }
 
     ctx.restore();
   }
@@ -357,6 +366,24 @@ export class RiverEnvironment {
           if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
           else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'artifact') {
+        // Golden River Artifact (glowing diamond relic)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -item.radius);
+        ctx.lineTo(item.radius * 0.75, 0);
+        ctx.lineTo(0, item.radius);
+        ctx.lineTo(-item.radius * 0.75, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -557,17 +584,17 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
-  drawDestination(ctx, width, height) {
+  drawDestination(ctx, width, height, unlocked = false) {
     const dx = this.destination.x * width;
     const dy = this.destination.y * height;
     const r = this.destination.radius;
-    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+    const pulse = unlocked ? 1 + Math.sin(this.time * 3.5) * 0.1 : 1;
 
     ctx.save();
     ctx.translate(dx, dy);
 
     // Finish line banner across the channel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -577,23 +604,30 @@ export class RiverEnvironment {
     ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner finish zone
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillStyle = unlocked ? 'rgba(16, 185, 129, 0.28)' : 'rgba(100, 116, 139, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center flag / buoy marker
-    ctx.fillStyle = '#34d399';
+    // Center flag / lock indicator
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (!unlocked) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', 0, r + 14);
+    }
 
     ctx.restore();
   }
@@ -650,6 +684,24 @@ export class RiverEnvironment {
           if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
           else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'artifact') {
+        // Golden River Artifact (glowing diamond relic)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -item.radius);
+        ctx.lineTo(item.radius * 0.75, 0);
+        ctx.lineTo(0, item.radius);
+        ctx.lineTo(-item.radius * 0.75, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -861,17 +913,17 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
-  drawDestination(ctx, width, height) {
+  drawDestination(ctx, width, height, unlocked = false) {
     const dx = this.destination.x * width;
     const dy = this.destination.y * height;
     const r = this.destination.radius;
-    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+    const pulse = unlocked ? 1 + Math.sin(this.time * 3.5) * 0.1 : 1;
 
     ctx.save();
     ctx.translate(dx, dy);
 
     // Finish line banner across the channel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -881,23 +933,30 @@ export class RiverEnvironment {
     ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner finish zone
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillStyle = unlocked ? 'rgba(16, 185, 129, 0.28)' : 'rgba(100, 116, 139, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center flag / buoy marker
-    ctx.fillStyle = '#34d399';
+    // Center flag / lock indicator
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (!unlocked) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', 0, r + 14);
+    }
 
     ctx.restore();
   }
@@ -954,6 +1013,24 @@ export class RiverEnvironment {
           if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
           else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'artifact') {
+        // Golden River Artifact (glowing diamond relic)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -item.radius);
+        ctx.lineTo(item.radius * 0.75, 0);
+        ctx.lineTo(0, item.radius);
+        ctx.lineTo(-item.radius * 0.75, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -1074,17 +1151,17 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
-  drawDestination(ctx, width, height) {
+  drawDestination(ctx, width, height, unlocked = false) {
     const dx = this.destination.x * width;
     const dy = this.destination.y * height;
     const r = this.destination.radius;
-    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+    const pulse = unlocked ? 1 + Math.sin(this.time * 3.5) * 0.1 : 1;
 
     ctx.save();
     ctx.translate(dx, dy);
 
     // Finish line banner across the channel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -1094,23 +1171,30 @@ export class RiverEnvironment {
     ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner finish zone
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillStyle = unlocked ? 'rgba(16, 185, 129, 0.28)' : 'rgba(100, 116, 139, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center flag / buoy marker
-    ctx.fillStyle = '#34d399';
+    // Center flag / lock indicator
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (!unlocked) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', 0, r + 14);
+    }
 
     ctx.restore();
   }
@@ -1167,6 +1251,24 @@ export class RiverEnvironment {
           if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
           else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'artifact') {
+        // Golden River Artifact (glowing diamond relic)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -item.radius);
+        ctx.lineTo(item.radius * 0.75, 0);
+        ctx.lineTo(0, item.radius);
+        ctx.lineTo(-item.radius * 0.75, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -1329,17 +1431,17 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
-  drawDestination(ctx, width, height) {
+  drawDestination(ctx, width, height, unlocked = false) {
     const dx = this.destination.x * width;
     const dy = this.destination.y * height;
     const r = this.destination.radius;
-    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+    const pulse = unlocked ? 1 + Math.sin(this.time * 3.5) * 0.1 : 1;
 
     ctx.save();
     ctx.translate(dx, dy);
 
     // Finish line banner across the channel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
@@ -1349,23 +1451,30 @@ export class RiverEnvironment {
     ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = unlocked ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.55)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner finish zone
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillStyle = unlocked ? 'rgba(16, 185, 129, 0.28)' : 'rgba(100, 116, 139, 0.25)';
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center flag / buoy marker
-    ctx.fillStyle = '#34d399';
+    // Center flag / lock indicator
+    ctx.fillStyle = unlocked ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (!unlocked) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCKED', 0, r + 14);
+    }
 
     ctx.restore();
   }
@@ -1422,6 +1531,24 @@ export class RiverEnvironment {
           if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
           else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'artifact') {
+        // Golden River Artifact (glowing diamond relic)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -item.radius);
+        ctx.lineTo(item.radius * 0.75, 0);
+        ctx.lineTo(0, item.radius);
+        ctx.lineTo(-item.radius * 0.75, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
