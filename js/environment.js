@@ -158,6 +158,26 @@ export class RiverEnvironment {
       { side: 'right', y: 0.67, offset: 0.08, color: '#f9a8d4' },
       { side: 'right', y: 0.91, offset: 0.05, color: '#ffffff' },
     ];
+
+    this.leaves = Array.from({ length: 14 }, (_, i) => ({
+      xFactor: 0.18 + ((i * 31) % 64) / 100,
+      yFactor: (i * 17 % 100) / 100,
+      speed: 0.04 + (i % 3) * 0.015,
+      rot: i * 0.9,
+      rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.8,
+      color: i % 3 === 0 ? '#84cc16' : i % 3 === 1 ? '#f59e0b' : '#4ade80',
+    }));
+
+    this.fish = [
+      { x: 0.44, y: 0.65, phase: 0, speed: 0.03 },
+      { x: 0.58, y: 0.40, phase: 2.1, speed: 0.025 },
+      { x: 0.48, y: 0.82, phase: 4.2, speed: 0.035 },
+    ];
+
+    this.birds = [
+      { x: 0.2, y: 0.3, speedX: 0.06, speedY: -0.02, phase: 0 },
+      { x: 0.8, y: 0.65, speedX: -0.05, speedY: -0.015, phase: 1.7 },
+    ];
   }
 
   update(dt) {
@@ -169,6 +189,18 @@ export class RiverEnvironment {
       if (dlog.y > 1.08) {
         dlog.y = -0.08;
       }
+    }
+
+    // Drift floating leaves downstream
+    for (const leaf of this.leaves) {
+      leaf.yFactor = (leaf.yFactor + leaf.speed * dt) % 1;
+      leaf.rot += leaf.rotSpeed * dt;
+    }
+
+    // Animate flying birds across the river
+    for (const bird of this.birds) {
+      bird.x = (bird.x + bird.speedX * dt + 1.2) % 1.2 - 0.1;
+      bird.y = (bird.y + bird.speedY * dt + 1.2) % 1.2 - 0.1;
     }
   }
 
@@ -220,7 +252,11 @@ export class RiverEnvironment {
   render(ctx, width, height) {
     this.drawWater(ctx, width, height);
     this.drawWaterCurrents(ctx, width, height);
+    this.drawFish(ctx, width, height);
+    this.drawFloatingLeaves(ctx, width, height);
     this.drawRiverbanks(ctx, width, height);
+    this.drawCaves(ctx, width, height);
+    this.drawWaterfall(ctx, width, height);
     this.drawSecretPassages(ctx, width, height);
     if (this.island) {
       this.drawIsland(ctx, width, height);
@@ -234,6 +270,8 @@ export class RiverEnvironment {
     this.drawReeds(ctx, width, height);
     this.drawFlowers(ctx, width, height);
     this.drawTrees(ctx, width, height);
+    this.drawBridge(ctx, width, height);
+    this.drawBirds(ctx, width, height);
   }
 
   drawWater(ctx, width, height) {
@@ -2206,6 +2244,160 @@ export class RiverEnvironment {
       ctx.stroke();
 
       ctx.restore();
+    }
+  }
+
+  drawWaterfall(ctx, width, height) {
+    const ny = 0.16;
+    const { right } = this.getBankEdges(ny, width);
+    const wx = right + 14;
+    const wy = ny * height;
+
+    ctx.save();
+    ctx.translate(wx, wy);
+
+    ctx.fillStyle = '#495057';
+    ctx.beginPath();
+    ctx.roundRect(10, -24, 34, 48, 8);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(16, 0, -14, 0);
+    grad.addColorStop(0, '#bae6fd');
+    grad.addColorStop(0.5, '#e0f2fe');
+    grad.addColorStop(1, 'rgba(224, 242, 254, 0.2)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-10, -14, 28, 28);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const offset = ((this.time * 40 + i * 9) % 24);
+      ctx.beginPath();
+      ctx.moveTo(14 - offset, -10 + i * 9);
+      ctx.lineTo(6 - offset, -10 + i * 9);
+      ctx.stroke();
+    }
+
+    const mistPulse = 1 + Math.sin(this.time * 5) * 0.15;
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+    ctx.beginPath();
+    ctx.arc(-12, 0, 14 * mistPulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawCaves(ctx, width, height) {
+    const ny = 0.62;
+    const { left } = this.getBankEdges(ny, width);
+    const cx = left - 18;
+    const cy = ny * height;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    ctx.fillStyle = '#495057';
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.lineTo(18, -26);
+    ctx.lineTo(18, 26);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 12, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawBridge(ctx, width, height) {
+    const ny = 0.78;
+    const { left, right } = this.getBankEdges(ny, width);
+    const y = ny * height;
+    const span = right - left + 24;
+
+    ctx.save();
+    ctx.translate(left - 12, y);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.fillRect(0, 6, span, 18);
+
+    ctx.fillStyle = '#8b5e3c';
+    ctx.strokeStyle = '#582f0e';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(0, -9, span, 18);
+    ctx.strokeRect(0, -9, span, 18);
+
+    ctx.strokeStyle = 'rgba(88, 47, 14, 0.55)';
+    for (let px = 12; px < span; px += 14) {
+      ctx.beginPath();
+      ctx.moveTo(px, -9);
+      ctx.lineTo(px, 9);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#6f4e37';
+    ctx.fillRect(0, -11, span, 3);
+    ctx.fillRect(0, 8, span, 3);
+
+    ctx.restore();
+  }
+
+  drawFloatingLeaves(ctx, width, height) {
+    for (const leaf of this.leaves) {
+      const { left, right } = this.getBankEdges(leaf.yFactor, width);
+      const x = left + (right - left) * leaf.xFactor;
+      const y = leaf.yFactor * height;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(leaf.rot);
+      ctx.fillStyle = leaf.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawFish(ctx, width, height) {
+    for (const f of this.fish) {
+      const fx = f.x * width + Math.sin(this.time * 1.5 + f.phase) * 18;
+      const fy = f.y * height + Math.cos(this.time * 1.2 + f.phase) * 10;
+      const wag = Math.sin(this.time * 8 + f.phase) * 3;
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(-11, -3 + wag * 0.4);
+      ctx.lineTo(-11, 3 + wag * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawBirds(ctx, width, height) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.lineWidth = 2;
+    for (const b of this.birds) {
+      const bx = b.x * width;
+      const by = b.y * height;
+      const flap = Math.sin(this.time * 7 + b.phase) * 4;
+
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by + flap);
+      ctx.quadraticCurveTo(bx - 3, by - 3, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 3, bx + 7, by + flap);
+      ctx.stroke();
     }
   }
 }
