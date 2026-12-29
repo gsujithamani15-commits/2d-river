@@ -12,14 +12,18 @@ export class Boat {
     // Angle in radians (-PI/2 points straight up)
     this.angle = -Math.PI / 2;
     this.angularVelocity = 0;
+    this.steerAngle = 0;
+    this.throttle = 0;
 
-    // Tuning for responsive, smooth water handling
-    this.thrust = 440;
-    this.reverseThrust = 240;
-    this.turnSpeed = 3.6;
-    this.forwardDrag = 1.45;   // Low resistance along the hull (momentum/glide)
-    this.lateralDrag = 4.6;    // Higher sideways resistance (allows controlled drift)
-    this.angularDrag = 8.5;
+    // Tuning for smooth, realistic water handling
+    this.thrust = 460;
+    this.reverseThrust = 230;
+    this.turnSpeed = 3.2;
+    this.steerResponse = 10.0;
+    this.throttleResponse = 8.0;
+    this.forwardDrag = 1.35;   // Smooth forward glide/momentum
+    this.lateralDrag = 5.0;    // Realistic keel resistance with controlled drift
+    this.angularDrag = 7.5;
     this.maxSpeed = 260;
 
     this.time = 0;
@@ -28,27 +32,19 @@ export class Boat {
   update(dt, input, width, height, current = { vx: 0, vy: 0 }) {
     this.time += dt;
 
-    // Steering (Left / Right)
-    let turnInput = 0;
-    if (input.left) turnInput -= 1;
-    if (input.right) turnInput += 1;
-
-    this.angularVelocity += turnInput * this.turnSpeed * 12 * dt;
-    this.angularVelocity -= this.angularVelocity * Math.min(1, this.angularDrag * dt);
-    this.angle += this.angularVelocity * dt;
-
     const cosA = Math.cos(this.angle);
     const sinA = Math.sin(this.angle);
 
-    // Forward / Reverse acceleration along boat's heading
-    let forwardInput = 0;
-    if (input.up) forwardInput += 1;
-    if (input.down) forwardInput -= 1;
+    // Smooth throttle ramp for natural acceleration & deceleration
+    let targetThrottle = 0;
+    if (input.up) targetThrottle += 1;
+    if (input.down) targetThrottle -= 1;
+    this.throttle += (targetThrottle - this.throttle) * Math.min(1, this.throttleResponse * dt);
 
-    if (forwardInput !== 0) {
-      const accel = forwardInput > 0 ? this.thrust : this.reverseThrust;
-      this.vx += cosA * forwardInput * accel * dt;
-      this.vy += sinA * forwardInput * accel * dt;
+    if (Math.abs(this.throttle) > 0.01) {
+      const accel = this.throttle > 0 ? this.thrust : this.reverseThrust;
+      this.vx += cosA * this.throttle * accel * dt;
+      this.vy += sinA * this.throttle * accel * dt;
     }
 
     // Velocity relative to the moving river water
@@ -59,13 +55,28 @@ export class Boat {
     const forwardVel = relVx * cosA + relVy * sinA;
     const lateralVel = -relVx * sinA + relVy * cosA;
 
-    // Apply anisotropic water resistance (momentum forward, drift resistance sideways)
+    // Smooth rudder steering (scales with water speed, with gentle pivot at rest)
+    let targetSteer = 0;
+    if (input.left) targetSteer -= 1;
+    if (input.right) targetSteer += 1;
+    this.steerAngle += (targetSteer - this.steerAngle) * Math.min(1, this.steerResponse * dt);
+
+    const speedFactor = 0.45 + 0.55 * Math.min(1, Math.abs(forwardVel) / 140);
+    const reverseSign = forwardVel < -15 ? -1 : 1;
+
+    this.angularVelocity += this.steerAngle * this.turnSpeed * speedFactor * reverseSign * 10 * dt;
+    this.angularVelocity -= this.angularVelocity * Math.min(1, this.angularDrag * dt);
+    this.angle += this.angularVelocity * dt;
+
+    // Apply anisotropic water resistance (momentum forward, keel resistance sideways)
     const dampedForward = forwardVel * Math.max(0, 1 - this.forwardDrag * dt);
     const dampedLateral = lateralVel * Math.max(0, 1 - this.lateralDrag * dt);
 
     // Reconstruct world velocity by adding river current back
-    this.vx = current.vx + dampedForward * cosA - dampedLateral * sinA;
-    this.vy = current.vy + dampedForward * sinA + dampedLateral * cosA;
+    const newCos = Math.cos(this.angle);
+    const newSin = Math.sin(this.angle);
+    this.vx = current.vx + dampedForward * newCos - dampedLateral * newSin;
+    this.vy = current.vy + dampedForward * newSin + dampedLateral * newCos;
 
     // Clamp max speed
     const speed = Math.hypot(this.vx, this.vy);
