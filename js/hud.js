@@ -3,12 +3,13 @@
  * score, timer, current level, progress bar, pause, and restart controls.
  */
 export class HUD {
-  constructor({ onTogglePause, onRestart }) {
+  constructor({ onTogglePause, onRestart, onToggleMute }) {
     this.scoreEl = document.getElementById('hud-score');
     this.timerEl = document.getElementById('hud-timer');
     this.levelEl = document.getElementById('hud-level');
     this.progressFillEl = document.getElementById('hud-progress-fill');
     this.progressTextEl = document.getElementById('hud-progress-text');
+    this.muteBtn = document.getElementById('btn-mute');
     this.pauseBtn = document.getElementById('btn-pause');
     this.restartBtn = document.getElementById('btn-restart');
     this.pauseOverlay = document.getElementById('pause-overlay');
@@ -22,12 +23,13 @@ export class HUD {
     this.objTargetAEl = document.getElementById('obj-target-a');
     this.objTargetBEl = document.getElementById('obj-target-b');
 
+    this.muteBtn.addEventListener('click', () => onToggleMute());
     this.pauseBtn.addEventListener('click', () => onTogglePause());
     this.restartBtn.addEventListener('click', () => onRestart());
     this.playAgainBtn.addEventListener('click', () => onRestart());
   }
 
-  update({ score, time, level, progress, isPaused, isCompleted, showTutorial, targetA, targetB }) {
+  update({ score, time, level, progress, isPaused, isCompleted, showTutorial, targetA, targetB, isMuted }) {
     this.scoreEl.textContent = Math.floor(score).toString();
     this.timerEl.textContent = this.formatTime(time);
     this.levelEl.textContent = level.toString();
@@ -41,6 +43,7 @@ export class HUD {
     this.objTargetBEl.textContent = `${targetB ? '✓' : '○'} Target B: Hidden River Passage`;
     this.objTargetBEl.classList.toggle('completed', Boolean(targetB));
 
+    this.muteBtn.textContent = isMuted ? 'Unmute' : 'Mute';
     this.pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
     this.tutorialBanner.classList.toggle('hidden', !showTutorial);
 
