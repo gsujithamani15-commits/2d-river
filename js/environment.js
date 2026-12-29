@@ -89,6 +89,7 @@ export class RiverEnvironment {
         { type: 'coin', x: 0.46, y: 0.62, radius: 10, points: 50, collected: false },
         { type: 'coin', x: 0.55, y: 0.45, radius: 10, points: 50, collected: false },
         { type: 'star', x: 0.48, y: 0.24, radius: 13, points: 150, collected: false },
+        { type: 'star', x: 0.72, y: 0.72, radius: 13, points: 200, collected: false, hidden: true },
         { type: 'artifact', x: 0.62, y: 0.58, radius: 14, points: 250, collected: false },
         { type: 'treasure', x: 0.26, y: 0.45, radius: 14, points: 250, collected: false },
       ];
@@ -126,8 +127,10 @@ export class RiverEnvironment {
         { type: 'coin', x: 0.64, y: 0.66, radius: 10, points: 50, collected: false },
         { type: 'star', x: 0.36, y: 0.36, radius: 13, points: 150, collected: false },
         { type: 'star', x: 0.64, y: 0.34, radius: 13, points: 150, collected: false },
+        { type: 'star', x: 0.25, y: 0.62, radius: 13, points: 200, collected: false, hidden: true },
         { type: 'artifact', x: 0.36, y: 0.25, radius: 14, points: 250, collected: false },
         { type: 'treasure', x: 0.72, y: 0.55, radius: 14, points: 250, collected: false },
+        { type: 'treasure', x: 0.50, y: 0.35, radius: 14, points: 300, collected: false },
       ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     }

@@ -271,6 +271,11 @@ export class Game {
     const distToDest = Math.hypot(this.boat.x - destX, this.boat.y - destY);
 
     if (this.environment.destinationUnlocked && distToDest < this.environment.destination.radius + 12) {
+      // Award bonus points for clean navigation (no hits)
+      if (this.hits === 0) {
+        this.score += 250;
+        this.effects.spawnFloatingText(this.boat.x, this.boat.y - 30, '+250 No-Hit Bonus!', '#38bdf8');
+      }
       if (this.level === 1) {
         this.score += 250;
         this.progress = 1;
