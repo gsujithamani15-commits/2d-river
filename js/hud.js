@@ -12,12 +12,14 @@ export class HUD {
     this.pauseBtn = document.getElementById('btn-pause');
     this.restartBtn = document.getElementById('btn-restart');
     this.pauseOverlay = document.getElementById('pause-overlay');
+    this.overlayTitle = this.pauseOverlay.querySelector('h2');
+    this.overlayText = this.pauseOverlay.querySelector('p');
 
     this.pauseBtn.addEventListener('click', () => onTogglePause());
     this.restartBtn.addEventListener('click', () => onRestart());
   }
 
-  update({ score, time, level, progress, isPaused }) {
+  update({ score, time, level, progress, isPaused, isCompleted }) {
     this.scoreEl.textContent = Math.floor(score).toString();
     this.timerEl.textContent = this.formatTime(time);
     this.levelEl.textContent = level.toString();
@@ -27,7 +29,16 @@ export class HUD {
     this.progressTextEl.textContent = `${pct}%`;
 
     this.pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
-    this.pauseOverlay.classList.toggle('hidden', !isPaused);
+
+    if (isCompleted) {
+      this.overlayTitle.textContent = 'Journey Complete!';
+      this.overlayText.textContent = 'Press Restart to sail again';
+      this.pauseOverlay.classList.remove('hidden');
+    } else {
+      this.overlayTitle.textContent = 'Paused';
+      this.overlayText.textContent = 'Press Pause or P to resume';
+      this.pauseOverlay.classList.toggle('hidden', !isPaused);
+    }
   }
 
   formatTime(seconds) {

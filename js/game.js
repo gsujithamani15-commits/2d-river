@@ -35,7 +35,9 @@ export class Game {
     this.elapsedTime = 0;
     this.level = 1;
     this.progress = 0;
+    this.isCompleted = false;
 
+    this.environment.setLevel(this.level);
     this.boat = this.createBoat();
 
     this.loop = this.loop.bind(this);
@@ -70,6 +72,8 @@ export class Game {
     this.level = 1;
     this.progress = 0;
     this.isPaused = false;
+    this.isCompleted = false;
+    this.environment.setLevel(this.level);
     this.boat = this.createBoat();
     this.camera.x = 0;
     this.camera.y = 0;
@@ -83,6 +87,7 @@ export class Game {
       level: this.level,
       progress: this.progress,
       isPaused: this.isPaused,
+      isCompleted: this.isCompleted,
     });
   }
 
@@ -116,7 +121,7 @@ export class Game {
   }
 
   update(dt) {
-    if (this.isPaused) return;
+    if (this.isPaused || this.isCompleted) return;
 
     const { width, height } = this.canvasManager;
     this.elapsedTime += dt;
@@ -128,10 +133,32 @@ export class Game {
     // Separate collision resolution for each obstacle type
     resolveRiverbankCollision(this.boat, this.environment, width, height);
     resolveRockCollisions(this.boat, this.environment.rocks, width, height);
-    resolveIslandCollision(this.boat, this.environment.island, width, height);
+    if (this.environment.island) {
+      resolveIslandCollision(this.boat, this.environment.island, width, height);
+    }
     resolveFallenLogCollisions(this.boat, this.environment.fallenLogs, width, height);
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
+
+    // Check destination reached
+    const destX = this.environment.destination.x * width;
+    const destY = this.environment.destination.y * height;
+    const distToDest = Math.hypot(this.boat.x - destX, this.boat.y - destY);
+
+    if (distToDest < this.environment.destination.radius + 12) {
+      if (this.level === 1) {
+        this.level = 2;
+        this.score += 250;
+        this.environment.setLevel(this.level);
+        this.boat = this.createBoat();
+      } else {
+        this.score += 500;
+        this.progress = 1;
+        this.isCompleted = true;
+      }
+      this.syncHUD();
+      return;
+    }
 
     // Update progress based on vertical river travel (bottom -> top)
     this.progress = Math.max(0, Math.min(1, 1 - this.boat.y / Math.max(1, height)));

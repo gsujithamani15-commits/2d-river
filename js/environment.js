@@ -47,18 +47,52 @@ export class RiverEnvironment {
       { side: 'right', y: 0.86, offset: 0.06, scale: 1.05, variant: 2 },
     ];
 
-    this.rocks = [
-      // Bank & shallow water rocks
-      { x: 0.24, y: 0.22, rx: 16, ry: 11, inWater: true },
-      { x: 0.28, y: 0.24, rx: 10, ry: 7, inWater: true },
-      { x: 0.74, y: 0.36, rx: 18, ry: 12, inWater: true },
-      { x: 0.31, y: 0.73, rx: 15, ry: 10, inWater: true },
-      { x: 0.69, y: 0.81, rx: 20, ry: 13, inWater: true },
-      { x: 0.73, y: 0.83, rx: 11, ry: 8, inWater: true },
-      // Bank boulders
-      { x: 0.14, y: 0.42, rx: 17, ry: 12, inWater: false },
-      { x: 0.85, y: 0.62, rx: 19, ry: 13, inWater: false },
-    ];
+    this.island = null;
+    this.fallenLogs = [];
+    this.rocks = [];
+    this.destination = { x: 0.5, y: 0.1, radius: 28 };
+
+    this.setLevel(1);
+  }
+
+  /**
+   * Configures the two-step river layout:
+   * - Level 1: Simple static rocks & logs to teach steering and obstacle avoidance.
+   * - Level 2: Adds the mid-river island and tighter channels.
+   */
+  setLevel(level) {
+    this.level = level;
+
+    if (level === 1) {
+      this.island = null;
+      this.rocks = [
+        { x: 0.42, y: 0.52, rx: 18, ry: 12, inWater: true },
+        { x: 0.60, y: 0.34, rx: 18, ry: 12, inWater: true },
+      ];
+      this.fallenLogs = [
+        { x1: 0.32, y1: 0.25, x2: 0.44, y2: 0.28, radius: 9 },
+      ];
+      this.destination = { x: 0.50, y: 0.10, radius: 28 };
+    } else {
+      this.island = {
+        x: 0.51,
+        y: 0.52,
+        rxFactor: 0.085,
+        ryFactor: 0.13,
+      };
+      this.rocks = [
+        { x: 0.30, y: 0.28, rx: 16, ry: 11, inWater: true },
+        { x: 0.72, y: 0.38, rx: 18, ry: 12, inWater: true },
+        { x: 0.32, y: 0.70, rx: 15, ry: 10, inWater: true },
+        { x: 0.69, y: 0.79, rx: 19, ry: 13, inWater: true },
+      ];
+      this.fallenLogs = [
+        { x1: 0.28, y1: 0.42, x2: 0.38, y2: 0.45, radius: 9 },
+        { x1: 0.61, y1: 0.26, x2: 0.71, y2: 0.23, radius: 9 },
+      ];
+      this.destination = { x: 0.50, y: 0.10, radius: 28 };
+    }
+  }
 
     this.reeds = [
       { side: 'left', y: 0.15, count: 5 },
@@ -75,19 +109,6 @@ export class RiverEnvironment {
       { x: 0.31, y: 0.33, r: 7, angle: 1.8, hasFlower: false },
       { x: 0.71, y: 0.64, r: 10, angle: 2.5, hasFlower: true },
       { x: 0.69, y: 0.66, r: 7, angle: 0.9, hasFlower: false },
-    ];
-
-    this.island = {
-      x: 0.51,
-      y: 0.52,
-      rxFactor: 0.085,
-      ryFactor: 0.13,
-    };
-
-    this.fallenLogs = [
-      { x1: 0.28, y1: 0.40, x2: 0.38, y2: 0.43, radius: 9 },
-      { x1: 0.61, y1: 0.27, x2: 0.71, y2: 0.24, radius: 9 },
-      { x1: 0.57, y1: 0.74, x2: 0.67, y2: 0.77, radius: 10 },
     ];
 
     this.flowerPatches = [
@@ -148,7 +169,10 @@ export class RiverEnvironment {
     this.drawWater(ctx, width, height);
     this.drawWaterCurrents(ctx, width, height);
     this.drawRiverbanks(ctx, width, height);
-    this.drawIsland(ctx, width, height);
+    if (this.island) {
+      this.drawIsland(ctx, width, height);
+    }
+    this.drawDestination(ctx, width, height);
     this.drawFallenLogs(ctx, width, height);
     this.drawLilyPads(ctx, width, height);
     this.drawRocks(ctx, width, height);
@@ -202,6 +226,37 @@ export class RiverEnvironment {
       ctx.arc(x, y, s.size, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    ctx.restore();
+  }
+
+  drawDestination(ctx, width, height) {
+    const dx = this.destination.x * width;
+    const dy = this.destination.y * height;
+    const r = this.destination.radius;
+    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // Outer pulsing beacon ring
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner finish zone
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center flag / buoy marker
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
@@ -313,6 +368,37 @@ export class RiverEnvironment {
     // Island trees
     this.drawSingleTree(ctx, -rx * 0.25, -ry * 0.2, 0.85, 0);
     this.drawSingleTree(ctx, rx * 0.22, ry * 0.05, 0.7, 1);
+
+    ctx.restore();
+  }
+
+  drawDestination(ctx, width, height) {
+    const dx = this.destination.x * width;
+    const dy = this.destination.y * height;
+    const r = this.destination.radius;
+    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // Outer pulsing beacon ring
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner finish zone
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center flag / buoy marker
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
@@ -439,6 +525,37 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
+  drawDestination(ctx, width, height) {
+    const dx = this.destination.x * width;
+    const dy = this.destination.y * height;
+    const r = this.destination.radius;
+    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // Outer pulsing beacon ring
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner finish zone
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center flag / buoy marker
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   drawReeds(ctx, width, height) {
     ctx.save();
     for (const group of this.reeds) {
@@ -467,6 +584,37 @@ export class RiverEnvironment {
         }
       }
     }
+    ctx.restore();
+  }
+
+  drawDestination(ctx, width, height) {
+    const dx = this.destination.x * width;
+    const dy = this.destination.y * height;
+    const r = this.destination.radius;
+    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // Outer pulsing beacon ring
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner finish zone
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center flag / buoy marker
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   }
 
@@ -538,6 +686,37 @@ export class RiverEnvironment {
     ctx.fillStyle = light;
     ctx.beginPath();
     ctx.arc(-2, -26, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawDestination(ctx, width, height) {
+    const dx = this.destination.x * width;
+    const dy = this.destination.y * height;
+    const r = this.destination.radius;
+    const pulse = 1 + Math.sin(this.time * 3.5) * 0.1;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // Outer pulsing beacon ring
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner finish zone
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center flag / buoy marker
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
