@@ -1,27 +1,83 @@
 import { RiverEnvironment } from './environment.js';
 import { InputHandler } from './input.js';
 import { Boat } from './boat.js';
+import { Camera } from './camera.js';
+import { HUD } from './hud.js';
 
 /**
  * Core Game class managing the requestAnimationFrame loop,
- * delta-time calculation, update logic, and rendering.
+ * camera, HUD, delta-time calculation, update logic, and rendering.
  */
 export class Game {
   constructor(canvasManager) {
     this.canvasManager = canvasManager;
     this.ctx = canvasManager.ctx;
     this.isRunning = false;
+    this.isPaused = false;
     this.lastTimestamp = 0;
     this.rafId = null;
 
     this.environment = new RiverEnvironment();
     this.input = new InputHandler();
-    this.boat = new Boat(
-      canvasManager.width * 0.36,
-      canvasManager.height * 0.72
-    );
+    this.camera = new Camera(canvasManager.width, canvasManager.height);
+    this.hud = new HUD({
+      onTogglePause: () => this.togglePause(),
+      onRestart: () => this.restart(),
+    });
+
+    this.score = 0;
+    this.elapsedTime = 0;
+    this.level = 1;
+    this.progress = 0;
+
+    this.boat = this.createBoat();
 
     this.loop = this.loop.bind(this);
+    this.onKeyDown = (e) => {
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        this.togglePause();
+      }
+    };
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('resize', () => {
+      this.camera.resize(this.canvasManager.width, this.canvasManager.height);
+    });
+
+    this.syncHUD();
+  }
+
+  createBoat() {
+    return new Boat(
+      this.canvasManager.width * 0.36,
+      this.canvasManager.height * 0.72
+    );
+  }
+
+  togglePause() {
+    this.isPaused = !this.isPaused;
+    this.syncHUD();
+  }
+
+  restart() {
+    this.score = 0;
+    this.elapsedTime = 0;
+    this.level = 1;
+    this.progress = 0;
+    this.isPaused = false;
+    this.boat = this.createBoat();
+    this.camera.x = 0;
+    this.camera.y = 0;
+    this.syncHUD();
+  }
+
+  syncHUD() {
+    this.hud.update({
+      score: this.score,
+      time: this.elapsedTime,
+      level: this.level,
+      progress: this.progress,
+      isPaused: this.isPaused,
+    });
   }
 
   start() {
@@ -54,10 +110,20 @@ export class Game {
   }
 
   update(dt) {
+    if (this.isPaused) return;
+
     const { width, height } = this.canvasManager;
+    this.elapsedTime += dt;
     this.environment.update(dt);
+
     const current = this.environment.getCurrentAt(this.boat.x, this.boat.y, width, height);
     this.boat.update(dt, this.input, width, height, current);
+    this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
+
+    // Update progress based on vertical river travel (bottom -> top)
+    this.progress = Math.max(0, Math.min(1, 1 - this.boat.y / Math.max(1, height)));
+    this.score += dt * 10;
+    this.syncHUD();
   }
 
   render() {
@@ -65,7 +131,9 @@ export class Game {
     const { width, height } = canvasManager;
 
     ctx.clearRect(0, 0, width, height);
+    this.camera.apply(ctx);
     this.environment.render(ctx, width, height);
     this.boat.render(ctx);
+    this.camera.restore(ctx);
   }
 }

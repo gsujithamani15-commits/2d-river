@@ -9,6 +9,44 @@
 <body>
   <main class="game-container">
     <canvas id="game-canvas" aria-label="River Journey Game Canvas"></canvas>
+
+    <header class="hud" aria-label="Game HUD">
+      <div class="hud-stats">
+        <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Time</span>
+          <span id="hud-timer" class="hud-value">00:00</span>
+        </div>
+        <div class="hud-item hud-progress-item">
+          <span class="hud-label">Progress</span>
+          <div class="hud-progress-row">
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+            <span id="hud-progress-text" class="hud-value">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-pause" type="button" class="hud-btn">Pause</button>
+        <button id="btn-restart" type="button" class="hud-btn hud-btn-secondary">Restart</button>
+      </div>
+    </header>
+
+    <div id="pause-overlay" class="pause-overlay hidden" aria-live="polite">
+      <div class="pause-card">
+        <h2>Paused</h2>
+        <p>Press Pause or P to resume</p>
+      </div>
+    </div>
   </main>
 
   <script type="module" src="js/main.js"></script>
