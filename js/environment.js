@@ -51,6 +51,7 @@ export class RiverEnvironment {
     this.fallenLogs = [];
     this.rocks = [];
     this.secretPassages = [];
+    this.collectibles = [];
     this.destination = { x: 0.5, y: 0.1, radius: 28 };
 
     this.setLevel(1);
@@ -76,6 +77,12 @@ export class RiverEnvironment {
       this.secretPassages = [
         { x: 0.26, y: 0.45, radius: 26, discovered: false, bonus: 300 },
       ];
+      this.collectibles = [
+        { type: 'coin', x: 0.46, y: 0.62, radius: 10, points: 50, collected: false },
+        { type: 'coin', x: 0.55, y: 0.45, radius: 10, points: 50, collected: false },
+        { type: 'star', x: 0.48, y: 0.24, radius: 13, points: 150, collected: false },
+        { type: 'treasure', x: 0.26, y: 0.45, radius: 14, points: 250, collected: false },
+      ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     } else {
       this.island = {
@@ -96,6 +103,13 @@ export class RiverEnvironment {
       ];
       this.secretPassages = [
         { x: 0.72, y: 0.55, radius: 26, discovered: false, bonus: 300 },
+      ];
+      this.collectibles = [
+        { type: 'coin', x: 0.36, y: 0.60, radius: 10, points: 50, collected: false },
+        { type: 'coin', x: 0.64, y: 0.66, radius: 10, points: 50, collected: false },
+        { type: 'star', x: 0.36, y: 0.36, radius: 13, points: 150, collected: false },
+        { type: 'star', x: 0.64, y: 0.34, radius: 13, points: 150, collected: false },
+        { type: 'treasure', x: 0.72, y: 0.55, radius: 14, points: 250, collected: false },
       ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     }
@@ -181,6 +195,7 @@ export class RiverEnvironment {
       this.drawIsland(ctx, width, height);
     }
     this.drawDestination(ctx, width, height);
+    this.drawCollectibles(ctx, width, height);
     this.drawFallenLogs(ctx, width, height);
     this.drawLilyPads(ctx, width, height);
     this.drawRocks(ctx, width, height);
@@ -267,6 +282,81 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat collected any coins, stars, or treasures.
+   * Returns total points awarded this frame.
+   */
+  checkCollectibles(boatX, boatY, width, height) {
+    let pointsAwarded = 0;
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height;
+      if (Math.hypot(boatX - ix, boatY - iy) < item.radius + 16) {
+        item.collected = true;
+        pointsAwarded += item.points;
+      }
+    }
+    return pointsAwarded;
+  }
+
+  drawCollectibles(ctx, width, height) {
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height + Math.sin(this.time * 3 + item.x * 10) * 3;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-2, -2, item.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'star') {
+        ctx.rotate(this.time * 1.2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? item.radius : item.radius * 0.48;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'treasure') {
+        // Treasure chest
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -9, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold trim & lock
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.fillRect(-3, -4, 6, 7);
+      }
+
+      ctx.restore();
+    }
   }
 
   /**
@@ -475,6 +565,81 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat collected any coins, stars, or treasures.
+   * Returns total points awarded this frame.
+   */
+  checkCollectibles(boatX, boatY, width, height) {
+    let pointsAwarded = 0;
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height;
+      if (Math.hypot(boatX - ix, boatY - iy) < item.radius + 16) {
+        item.collected = true;
+        pointsAwarded += item.points;
+      }
+    }
+    return pointsAwarded;
+  }
+
+  drawCollectibles(ctx, width, height) {
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height + Math.sin(this.time * 3 + item.x * 10) * 3;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-2, -2, item.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'star') {
+        ctx.rotate(this.time * 1.2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? item.radius : item.radius * 0.48;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'treasure') {
+        // Treasure chest
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -9, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold trim & lock
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.fillRect(-3, -4, 6, 7);
+      }
+
+      ctx.restore();
+    }
   }
 
   /**
@@ -697,6 +862,81 @@ export class RiverEnvironment {
   }
 
   /**
+   * Checks if the boat collected any coins, stars, or treasures.
+   * Returns total points awarded this frame.
+   */
+  checkCollectibles(boatX, boatY, width, height) {
+    let pointsAwarded = 0;
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height;
+      if (Math.hypot(boatX - ix, boatY - iy) < item.radius + 16) {
+        item.collected = true;
+        pointsAwarded += item.points;
+      }
+    }
+    return pointsAwarded;
+  }
+
+  drawCollectibles(ctx, width, height) {
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height + Math.sin(this.time * 3 + item.x * 10) * 3;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-2, -2, item.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'star') {
+        ctx.rotate(this.time * 1.2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? item.radius : item.radius * 0.48;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'treasure') {
+        // Treasure chest
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -9, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold trim & lock
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.fillRect(-3, -4, 6, 7);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Checks if the boat entered any undiscovered secret passage.
    * Returns total bonus points awarded this frame.
    */
@@ -822,6 +1062,81 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat collected any coins, stars, or treasures.
+   * Returns total points awarded this frame.
+   */
+  checkCollectibles(boatX, boatY, width, height) {
+    let pointsAwarded = 0;
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height;
+      if (Math.hypot(boatX - ix, boatY - iy) < item.radius + 16) {
+        item.collected = true;
+        pointsAwarded += item.points;
+      }
+    }
+    return pointsAwarded;
+  }
+
+  drawCollectibles(ctx, width, height) {
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height + Math.sin(this.time * 3 + item.x * 10) * 3;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-2, -2, item.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'star') {
+        ctx.rotate(this.time * 1.2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? item.radius : item.radius * 0.48;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'treasure') {
+        // Treasure chest
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -9, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold trim & lock
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.fillRect(-3, -4, 6, 7);
+      }
+
+      ctx.restore();
+    }
   }
 
   /**
@@ -992,6 +1307,81 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat collected any coins, stars, or treasures.
+   * Returns total points awarded this frame.
+   */
+  checkCollectibles(boatX, boatY, width, height) {
+    let pointsAwarded = 0;
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height;
+      if (Math.hypot(boatX - ix, boatY - iy) < item.radius + 16) {
+        item.collected = true;
+        pointsAwarded += item.points;
+      }
+    }
+    return pointsAwarded;
+  }
+
+  drawCollectibles(ctx, width, height) {
+    for (const item of this.collectibles) {
+      if (item.collected) continue;
+      const ix = item.x * width;
+      const iy = item.y * height + Math.sin(this.time * 3 + item.x * 10) * 3;
+
+      ctx.save();
+      ctx.translate(ix, iy);
+
+      if (item.type === 'coin') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(-2, -2, item.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'star') {
+        ctx.rotate(this.time * 1.2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? item.radius : item.radius * 0.48;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'treasure') {
+        // Treasure chest
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -9, 24, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gold trim & lock
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.fillRect(-3, -4, 6, 7);
+      }
+
+      ctx.restore();
+    }
   }
 
   /**

@@ -140,6 +140,12 @@ export class Game {
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
 
+    // Check collectibles (coins, stars, treasure)
+    const itemPoints = this.environment.checkCollectibles(this.boat.x, this.boat.y, width, height);
+    if (itemPoints > 0) {
+      this.score += itemPoints;
+    }
+
     // Check secret river passages
     const secretBonus = this.environment.checkSecretPassages(this.boat.x, this.boat.y, width, height);
     if (secretBonus > 0) {
