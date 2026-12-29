@@ -96,10 +96,14 @@ export class RiverEnvironment {
         { x: 0.72, y: 0.38, rx: 18, ry: 12, inWater: true },
         { x: 0.32, y: 0.70, rx: 15, ry: 10, inWater: true },
         { x: 0.69, y: 0.79, rx: 19, ry: 13, inWater: true },
+        // Precision slalom rocks near upper channel
+        { x: 0.42, y: 0.21, rx: 14, ry: 10, inWater: true },
+        { x: 0.58, y: 0.21, rx: 14, ry: 10, inWater: true },
       ];
       this.fallenLogs = [
         { x1: 0.28, y1: 0.42, x2: 0.38, y2: 0.45, radius: 9 },
         { x1: 0.61, y1: 0.26, x2: 0.71, y2: 0.23, radius: 9 },
+        { x1: 0.34, y1: 0.58, x2: 0.42, y2: 0.56, radius: 8 },
       ];
       this.secretPassages = [
         { x: 0.72, y: 0.55, radius: 26, discovered: false, bonus: 300 },
@@ -163,8 +167,8 @@ export class RiverEnvironment {
 
   /**
    * Returns the river current velocity vector { vx, vy } at (x, y).
-   * Current flows downstream (+Y) and follows the river's curve,
-   * strongest in the center of the channel and gentler near the banks.
+   * Current flows downstream (+Y), follows the river's curve,
+   * and includes changing water direction & turbulence (stronger in Level 2).
    */
   getCurrentAt(x, y, width, height) {
     const ny = Math.max(0, Math.min(1, y / height));
@@ -179,10 +183,17 @@ export class RiverEnvironment {
     // Approximate centerline slope dCenter/dy for natural bend flow
     const dCenterDy = (Math.cos(ny * Math.PI * 2.2) * 0.055 * Math.PI * 2.2 * width) / Math.max(1, height);
 
-    const baseSpeed = 48 * profile;
+    const levelMultiplier = this.level === 2 ? 1.65 : 1.15;
+    const baseSpeed = 62 * profile * levelMultiplier;
+
+    // Changing water direction & turbulence eddies
+    const turbStrength = this.level === 2 ? 36 : 16;
+    const turbX = Math.sin(this.time * 1.9 + ny * 10 + (x / Math.max(1, width)) * 6) * turbStrength;
+    const turbY = Math.cos(this.time * 1.4 + ny * 8) * (turbStrength * 0.35);
+
     return {
-      vx: dCenterDy * baseSpeed,
-      vy: baseSpeed,
+      vx: dCenterDy * baseSpeed + turbX,
+      vy: baseSpeed + turbY,
     };
   }
 
