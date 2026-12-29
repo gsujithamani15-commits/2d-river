@@ -1,3 +1,5 @@
+import { RiverEnvironment } from './environment.js';
+
 /**
  * Core Game class managing the requestAnimationFrame loop,
  * delta-time calculation, update logic, and rendering.
@@ -10,8 +12,7 @@ export class Game {
     this.lastTimestamp = 0;
     this.rafId = null;
 
-    // Example state for verifying the loop
-    this.elapsedTime = 0;
+    this.environment = new RiverEnvironment();
 
     this.loop = this.loop.bind(this);
   }
@@ -46,7 +47,7 @@ export class Game {
   }
 
   update(dt) {
-    this.elapsedTime += dt;
+    this.environment.update(dt);
   }
 
   render() {
@@ -54,16 +55,6 @@ export class Game {
     const { width, height } = canvasManager;
 
     ctx.clearRect(0, 0, width, height);
-
-    // Background river water placeholder
-    ctx.fillStyle = '#133b5c';
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle animated wave indicator to verify the loop is running
-    const waveY = height / 2 + Math.sin(this.elapsedTime * 2) * 20;
-    ctx.fillStyle = '#1e5f74';
-    ctx.beginPath();
-    ctx.arc(width / 2, waveY, 24, 0, Math.PI * 2);
-    ctx.fill();
+    this.environment.render(ctx, width, height);
   }
 }

@@ -1,0 +1,456 @@
+/**
+ * Renders and animates the 2D river environment:
+ * - Meandering green riverbanks with layered shoreline
+ * - Animated flowing water, ripples, and sparkles
+ * - Mid-river island with vegetation
+ * - Trees, rocks, reeds, lily pads, and bank decorations
+ */
+export class RiverEnvironment {
+  constructor() {
+    this.time = 0;
+
+    // Normalized riverbanks & island parameters
+    this.bankSamples = 48;
+
+    // Pre-seeded decorative elements (normalized 0..1 coordinates)
+    this.waterLines = Array.from({ length: 28 }, (_, i) => ({
+      offsetY: (i / 28),
+      lane: 0.25 + ((i * 37) % 50) / 100, // across river width
+      length: 0.04 + ((i * 19) % 7) * 0.01,
+      speed: 0.08 + ((i * 13) % 5) * 0.02,
+      alpha: 0.14 + ((i * 23) % 4) * 0.04,
+    }));
+
+    this.sparkles = Array.from({ length: 22 }, (_, i) => ({
+      xFactor: 0.22 + ((i * 41) % 56) / 100,
+      yFactor: (i * 29 % 100) / 100,
+      phase: i * 1.3,
+      speed: 0.05 + (i % 4) * 0.015,
+      size: 1.5 + (i % 3) * 0.8,
+    }));
+
+    this.trees = [
+      // Left bank trees
+      { side: 'left', y: 0.08, offset: 0.06, scale: 1.05, variant: 0 },
+      { side: 'left', y: 0.19, offset: 0.12, scale: 0.85, variant: 1 },
+      { side: 'left', y: 0.33, offset: 0.05, scale: 1.15, variant: 2 },
+      { side: 'left', y: 0.48, offset: 0.11, scale: 0.95, variant: 0 },
+      { side: 'left', y: 0.64, offset: 0.06, scale: 1.1, variant: 1 },
+      { side: 'left', y: 0.79, offset: 0.13, scale: 0.9, variant: 2 },
+      { side: 'left', y: 0.92, offset: 0.07, scale: 1.0, variant: 0 },
+      // Right bank trees
+      { side: 'right', y: 0.11, offset: 0.08, scale: 0.95, variant: 1 },
+      { side: 'right', y: 0.25, offset: 0.05, scale: 1.15, variant: 0 },
+      { side: 'right', y: 0.41, offset: 0.12, scale: 0.85, variant: 2 },
+      { side: 'right', y: 0.56, offset: 0.06, scale: 1.1, variant: 1 },
+      { side: 'right', y: 0.71, offset: 0.1, scale: 0.95, variant: 0 },
+      { side: 'right', y: 0.86, offset: 0.06, scale: 1.05, variant: 2 },
+    ];
+
+    this.rocks = [
+      // Bank & shallow water rocks
+      { x: 0.24, y: 0.22, rx: 16, ry: 11, inWater: true },
+      { x: 0.28, y: 0.24, rx: 10, ry: 7, inWater: true },
+      { x: 0.74, y: 0.36, rx: 18, ry: 12, inWater: true },
+      { x: 0.31, y: 0.73, rx: 15, ry: 10, inWater: true },
+      { x: 0.69, y: 0.81, rx: 20, ry: 13, inWater: true },
+      { x: 0.73, y: 0.83, rx: 11, ry: 8, inWater: true },
+      // Bank boulders
+      { x: 0.14, y: 0.42, rx: 17, ry: 12, inWater: false },
+      { x: 0.85, y: 0.62, rx: 19, ry: 13, inWater: false },
+    ];
+
+    this.reeds = [
+      { side: 'left', y: 0.15, count: 5 },
+      { side: 'left', y: 0.39, count: 6 },
+      { side: 'left', y: 0.68, count: 5 },
+      { side: 'left', y: 0.87, count: 4 },
+      { side: 'right', y: 0.18, count: 5 },
+      { side: 'right', y: 0.49, count: 6 },
+      { side: 'right', y: 0.75, count: 5 },
+    ];
+
+    this.lilyPads = [
+      { x: 0.29, y: 0.31, r: 9, angle: 0.4, hasFlower: true },
+      { x: 0.31, y: 0.33, r: 7, angle: 1.8, hasFlower: false },
+      { x: 0.71, y: 0.64, r: 10, angle: 2.5, hasFlower: true },
+      { x: 0.69, y: 0.66, r: 7, angle: 0.9, hasFlower: false },
+    ];
+
+    this.flowerPatches = [
+      { side: 'left', y: 0.14, offset: 0.04, color: '#fde047' },
+      { side: 'left', y: 0.29, offset: 0.08, color: '#f9a8d4' },
+      { side: 'left', y: 0.55, offset: 0.05, color: '#ffffff' },
+      { side: 'left', y: 0.84, offset: 0.07, color: '#fde047' },
+      { side: 'right', y: 0.21, offset: 0.06, color: '#ffffff' },
+      { side: 'right', y: 0.45, offset: 0.04, color: '#fde047' },
+      { side: 'right', y: 0.67, offset: 0.08, color: '#f9a8d4' },
+      { side: 'right', y: 0.91, offset: 0.05, color: '#ffffff' },
+    ];
+  }
+
+  update(dt) {
+    this.time += dt;
+  }
+
+  /**
+   * Computes left and right bank X positions at a given normalized Y (0..1).
+   */
+  getBankEdges(ny, width) {
+    const center = width * (0.5 + Math.sin(ny * Math.PI * 2.2) * 0.055);
+    const halfRiver = width * (0.25 + Math.cos(ny * Math.PI * 1.6) * 0.025);
+    return {
+      left: center - halfRiver,
+      right: center + halfRiver,
+      center,
+    };
+  }
+
+  render(ctx, width, height) {
+    this.drawWater(ctx, width, height);
+    this.drawWaterCurrents(ctx, width, height);
+    this.drawRiverbanks(ctx, width, height);
+    this.drawIsland(ctx, width, height);
+    this.drawLilyPads(ctx, width, height);
+    this.drawRocks(ctx, width, height);
+    this.drawReeds(ctx, width, height);
+    this.drawFlowers(ctx, width, height);
+    this.drawTrees(ctx, width, height);
+  }
+
+  drawWater(ctx, width, height) {
+    const grad = ctx.createLinearGradient(0, 0, width, 0);
+    grad.addColorStop(0.15, '#1b6ca8');
+    grad.addColorStop(0.35, '#1e81b0');
+    grad.addColorStop(0.5, '#2596be');
+    grad.addColorStop(0.65, '#1e81b0');
+    grad.addColorStop(0.85, '#1b6ca8');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  drawWaterCurrents(ctx, width, height) {
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    // Flowing current streaks
+    for (const line of this.waterLines) {
+      const ny = (line.offsetY + this.time * line.speed) % 1.15 - 0.075;
+      const { left, right } = this.getBankEdges(Math.max(0, Math.min(1, ny)), width);
+      const x = left + (right - left) * line.lane;
+      const y = ny * height;
+      const len = line.length * height;
+
+      ctx.strokeStyle = `rgba(186, 230, 253, ${line.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + Math.sin(this.time * 2 + line.lane * 10) * 4, y + len * 0.5, x, y + len);
+      ctx.stroke();
+    }
+
+    // Shimmering water sparkles
+    for (const s of this.sparkles) {
+      const ny = (s.yFactor + this.time * s.speed) % 1;
+      const { left, right } = this.getBankEdges(ny, width);
+      const x = left + (right - left) * s.xFactor;
+      const y = ny * height;
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(this.time * 3 + s.phase));
+
+      ctx.fillStyle = `rgba(224, 242, 254, ${twinkle * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(x, y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  drawRiverbanks(ctx, width, height) {
+    const steps = this.bankSamples;
+
+    // Helper to build a closed polygon for left or right bank
+    const drawBankSide = (side, shoreWidth, grassColor, edgeColor) => {
+      // Sandy/wet shoreline
+      ctx.fillStyle = edgeColor;
+      ctx.beginPath();
+      if (side === 'left') {
+        ctx.moveTo(0, 0);
+        for (let i = 0; i <= steps; i++) {
+          const ny = i / steps;
+          const { left } = this.getBankEdges(ny, width);
+          ctx.lineTo(left + shoreWidth, ny * height);
+        }
+        ctx.lineTo(0, height);
+      } else {
+        ctx.moveTo(width, 0);
+        for (let i = 0; i <= steps; i++) {
+          const ny = i / steps;
+          const { right } = this.getBankEdges(ny, width);
+          ctx.lineTo(right - shoreWidth, ny * height);
+        }
+        ctx.lineTo(width, height);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Lush green grass layer
+      ctx.fillStyle = grassColor;
+      ctx.beginPath();
+      if (side === 'left') {
+        ctx.moveTo(0, 0);
+        for (let i = 0; i <= steps; i++) {
+          const ny = i / steps;
+          const { left } = this.getBankEdges(ny, width);
+          ctx.lineTo(left, ny * height);
+        }
+        ctx.lineTo(0, height);
+      } else {
+        ctx.moveTo(width, 0);
+        for (let i = 0; i <= steps; i++) {
+          const ny = i / steps;
+          const { right } = this.getBankEdges(ny, width);
+          ctx.lineTo(right, ny * height);
+        }
+        ctx.lineTo(width, height);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const leftGrad = ctx.createLinearGradient(0, 0, width * 0.3, 0);
+    leftGrad.addColorStop(0, '#2d6a4f');
+    leftGrad.addColorStop(0.6, '#40916c');
+    leftGrad.addColorStop(1, '#52b788');
+
+    const rightGrad = ctx.createLinearGradient(width * 0.7, 0, width, 0);
+    rightGrad.addColorStop(0, '#52b788');
+    rightGrad.addColorStop(0.4, '#40916c');
+    rightGrad.addColorStop(1, '#2d6a4f');
+
+    drawBankSide('left', 10, leftGrad, '#d4a373');
+    drawBankSide('right', 10, rightGrad, '#d4a373');
+  }
+
+  drawIsland(ctx, width, height) {
+    const ix = width * 0.51;
+    const iy = height * 0.52;
+    const rx = Math.min(width, height) * 0.085;
+    const ry = Math.min(width, height) * 0.13;
+
+    ctx.save();
+    ctx.translate(ix, iy);
+
+    // Animated water ripple ring around the island
+    const ripplePulse = 1 + Math.sin(this.time * 2.2) * 0.035;
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, (rx + 12) * ripplePulse, (ry + 14) * ripplePulse, -0.1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Sandy shore
+    ctx.fillStyle = '#e9c46a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx + 7, ry + 8, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Green island grass
+    ctx.fillStyle = '#52b788';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner meadow highlight
+    ctx.fillStyle = '#74c69d';
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.12, -ry * 0.1, rx * 0.65, ry * 0.6, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small island rock
+    this.drawSingleRock(ctx, rx * 0.35, ry * 0.4, 10, 7, false);
+
+    // Island trees
+    this.drawSingleTree(ctx, -rx * 0.25, -ry * 0.2, 0.85, 0);
+    this.drawSingleTree(ctx, rx * 0.22, ry * 0.05, 0.7, 1);
+
+    ctx.restore();
+  }
+
+  drawLilyPads(ctx, width, height) {
+    for (const pad of this.lilyPads) {
+      const x = pad.x * width;
+      const y = pad.y * height + Math.sin(this.time * 1.5 + pad.angle) * 2;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(pad.angle);
+
+      ctx.fillStyle = '#2d6a4f';
+      ctx.beginPath();
+      ctx.arc(0, 0, pad.r, 0.25, Math.PI * 2 - 0.25);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      if (pad.hasFlower) {
+        ctx.fillStyle = '#fbcfe8';
+        ctx.beginPath();
+        ctx.arc(0, -1, pad.r * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, -1, pad.r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  drawRocks(ctx, width, height) {
+    for (const rock of this.rocks) {
+      const x = rock.x * width;
+      const y = rock.y * height;
+      this.drawSingleRock(ctx, x, y, rock.rx, rock.ry, rock.inWater);
+    }
+  }
+
+  drawSingleRock(ctx, x, y, rx, ry, inWater) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (inWater) {
+      const ripple = 1 + Math.sin(this.time * 2.5 + x) * 0.05;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.4)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, (rx + 5) * ripple, (ry + 4) * ripple, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(3, 4, rx, ry * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Main rock body
+    ctx.fillStyle = '#6c757d';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rock highlight
+    ctx.fillStyle = '#adb5bd';
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.25, -ry * 0.25, rx * 0.55, ry * 0.45, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawReeds(ctx, width, height) {
+    ctx.save();
+    for (const group of this.reeds) {
+      const { left, right } = this.getBankEdges(group.y, width);
+      const baseX = group.side === 'left' ? left - 4 : right + 4;
+      const baseY = group.y * height;
+
+      for (let i = 0; i < group.count; i++) {
+        const sway = Math.sin(this.time * 2.2 + i + group.y * 10) * 3.5;
+        const ox = (i - group.count / 2) * 5;
+        const h = 18 + (i % 3) * 5;
+
+        ctx.strokeStyle = '#2d6a4f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(baseX + ox, baseY);
+        ctx.quadraticCurveTo(baseX + ox + sway * 0.5, baseY - h * 0.5, baseX + ox + sway, baseY - h);
+        ctx.stroke();
+
+        // Cattail head on every other reed
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#7f4f24';
+          ctx.beginPath();
+          ctx.ellipse(baseX + ox + sway * 0.85, baseY - h + 4, 2.2, 5, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  drawFlowers(ctx, width, height) {
+    for (const patch of this.flowerPatches) {
+      const { left, right } = this.getBankEdges(patch.y, width);
+      const x = patch.side === 'left'
+        ? left - patch.offset * width
+        : right + patch.offset * width;
+      const y = patch.y * height;
+
+      ctx.fillStyle = patch.color;
+      for (let i = 0; i < 4; i++) {
+        const fx = x + Math.cos(i * 1.7) * 7;
+        const fy = y + Math.sin(i * 1.7) * 5;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  drawTrees(ctx, width, height) {
+    for (const tree of this.trees) {
+      const { left, right } = this.getBankEdges(tree.y, width);
+      const x = tree.side === 'left'
+        ? left - tree.offset * width
+        : right + tree.offset * width;
+      const y = tree.y * height;
+
+      this.drawSingleTree(ctx, x, y, tree.scale, tree.variant);
+    }
+  }
+
+  drawSingleTree(ctx, x, y, scale, variant) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(4, 8, 22, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trunk
+    ctx.fillStyle = '#6f4e37';
+    ctx.fillRect(-4, -8, 8, 16);
+
+    const palettes = [
+      ['#1b4332', '#2d6a4f', '#40916c'],
+      ['#2d6a4f', '#40916c', '#52b788'],
+      ['#1e5631', '#38761d', '#6aa84f'],
+    ];
+    const [dark, mid, light] = palettes[variant % palettes.length];
+
+    // Layered canopy
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.arc(0, -18, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = mid;
+    ctx.beginPath();
+    ctx.arc(-5, -22, 15, 0, Math.PI * 2);
+    ctx.arc(7, -20, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.arc(-2, -26, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
