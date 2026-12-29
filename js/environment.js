@@ -77,6 +77,19 @@ export class RiverEnvironment {
       { x: 0.69, y: 0.66, r: 7, angle: 0.9, hasFlower: false },
     ];
 
+    this.island = {
+      x: 0.51,
+      y: 0.52,
+      rxFactor: 0.085,
+      ryFactor: 0.13,
+    };
+
+    this.fallenLogs = [
+      { x1: 0.28, y1: 0.40, x2: 0.38, y2: 0.43, radius: 9 },
+      { x1: 0.61, y1: 0.27, x2: 0.71, y2: 0.24, radius: 9 },
+      { x1: 0.57, y1: 0.74, x2: 0.67, y2: 0.77, radius: 10 },
+    ];
+
     this.flowerPatches = [
       { side: 'left', y: 0.14, offset: 0.04, color: '#fde047' },
       { side: 'left', y: 0.29, offset: 0.08, color: '#f9a8d4' },
@@ -136,6 +149,7 @@ export class RiverEnvironment {
     this.drawWaterCurrents(ctx, width, height);
     this.drawRiverbanks(ctx, width, height);
     this.drawIsland(ctx, width, height);
+    this.drawFallenLogs(ctx, width, height);
     this.drawLilyPads(ctx, width, height);
     this.drawRocks(ctx, width, height);
     this.drawReeds(ctx, width, height);
@@ -259,10 +273,10 @@ export class RiverEnvironment {
   }
 
   drawIsland(ctx, width, height) {
-    const ix = width * 0.51;
-    const iy = height * 0.52;
-    const rx = Math.min(width, height) * 0.085;
-    const ry = Math.min(width, height) * 0.13;
+    const ix = width * this.island.x;
+    const iy = height * this.island.y;
+    const rx = Math.min(width, height) * this.island.rxFactor;
+    const ry = Math.min(width, height) * this.island.ryFactor;
 
     ctx.save();
     ctx.translate(ix, iy);
@@ -301,6 +315,56 @@ export class RiverEnvironment {
     this.drawSingleTree(ctx, rx * 0.22, ry * 0.05, 0.7, 1);
 
     ctx.restore();
+  }
+
+  drawFallenLogs(ctx, width, height) {
+    for (const log of this.fallenLogs) {
+      const x1 = log.x1 * width;
+      const y1 = log.y1 * height;
+      const x2 = log.x2 * width;
+      const y2 = log.y2 * height;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      // Water ripple around log
+      const ripple = 2 + Math.sin(this.time * 2 + x1) * 1.2;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-ripple, -log.radius - ripple, length + ripple * 2, (log.radius + ripple) * 2, log.radius + ripple);
+      ctx.stroke();
+
+      // Log shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.beginPath();
+      ctx.roundRect(2, -log.radius + 3, length, log.radius * 2, log.radius);
+      ctx.fill();
+
+      // Main wooden log
+      ctx.fillStyle = '#6f4e37';
+      ctx.strokeStyle = '#4a3222';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, -log.radius, length, log.radius * 2, log.radius);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bark grain lines
+      ctx.strokeStyle = '#8b5e3c';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(length * 0.15, -log.radius * 0.35);
+      ctx.lineTo(length * 0.75, -log.radius * 0.35);
+      ctx.moveTo(length * 0.25, log.radius * 0.35);
+      ctx.lineTo(length * 0.85, log.radius * 0.35);
+      ctx.stroke();
+
+      ctx.restore();
+    }
   }
 
   drawLilyPads(ctx, width, height) {

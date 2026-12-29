@@ -3,6 +3,12 @@ import { InputHandler } from './input.js';
 import { Boat } from './boat.js';
 import { Camera } from './camera.js';
 import { HUD } from './hud.js';
+import {
+  resolveRiverbankCollision,
+  resolveRockCollisions,
+  resolveIslandCollision,
+  resolveFallenLogCollisions,
+} from './collision.js';
 
 /**
  * Core Game class managing the requestAnimationFrame loop,
@@ -118,6 +124,13 @@ export class Game {
 
     const current = this.environment.getCurrentAt(this.boat.x, this.boat.y, width, height);
     this.boat.update(dt, this.input, width, height, current);
+
+    // Separate collision resolution for each obstacle type
+    resolveRiverbankCollision(this.boat, this.environment, width, height);
+    resolveRockCollisions(this.boat, this.environment.rocks, width, height);
+    resolveIslandCollision(this.boat, this.environment.island, width, height);
+    resolveFallenLogCollisions(this.boat, this.environment.fallenLogs, width, height);
+
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
 
     // Update progress based on vertical river travel (bottom -> top)
