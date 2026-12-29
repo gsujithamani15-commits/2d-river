@@ -88,6 +88,7 @@ export class Game {
       progress: this.progress,
       isPaused: this.isPaused,
       isCompleted: this.isCompleted,
+      showTutorial: this.level === 1 && this.elapsedTime < 8 && !this.isCompleted,
     });
   }
 

@@ -262,6 +262,16 @@ export class RiverEnvironment {
     ctx.save();
     ctx.translate(dx, dy);
 
+    // Finish line banner across the channel
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-r * 2.2, 0);
+    ctx.lineTo(r * 2.2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     // Outer pulsing beacon ring
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
     ctx.lineWidth = 3;
@@ -544,6 +554,16 @@ export class RiverEnvironment {
 
     ctx.save();
     ctx.translate(dx, dy);
+
+    // Finish line banner across the channel
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-r * 2.2, 0);
+    ctx.lineTo(r * 2.2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
@@ -839,6 +859,16 @@ export class RiverEnvironment {
     ctx.save();
     ctx.translate(dx, dy);
 
+    // Finish line banner across the channel
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-r * 2.2, 0);
+    ctx.lineTo(r * 2.2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     // Outer pulsing beacon ring
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
     ctx.lineWidth = 3;
@@ -1041,6 +1071,16 @@ export class RiverEnvironment {
 
     ctx.save();
     ctx.translate(dx, dy);
+
+    // Finish line banner across the channel
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-r * 2.2, 0);
+    ctx.lineTo(r * 2.2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
@@ -1286,6 +1326,16 @@ export class RiverEnvironment {
 
     ctx.save();
     ctx.translate(dx, dy);
+
+    // Finish line banner across the channel
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-r * 2.2, 0);
+    ctx.lineTo(r * 2.2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     // Outer pulsing beacon ring
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';

@@ -41,10 +41,19 @@
       </div>
     </header>
 
+    <div id="tutorial-banner" class="tutorial-banner">
+      Use <strong>Arrow Keys</strong> or <strong>WASD</strong> to steer. Avoid rocks &amp; logs, explore hidden coves, and reach the finish line!
+    </div>
+
     <div id="pause-overlay" class="pause-overlay hidden" aria-live="polite">
       <div class="pause-card">
         <h2>Paused</h2>
         <p>Press Pause or P to resume</p>
+        <div id="victory-stats" class="victory-stats hidden">
+          <div>Final Score: <strong id="victory-score">0</strong></div>
+          <div>Time: <strong id="victory-time">00:00</strong></div>
+        </div>
+        <button id="btn-play-again" type="button" class="hud-btn hidden">Play Again</button>
       </div>
     </div>
   </main>

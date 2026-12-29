@@ -14,12 +14,18 @@ export class HUD {
     this.pauseOverlay = document.getElementById('pause-overlay');
     this.overlayTitle = this.pauseOverlay.querySelector('h2');
     this.overlayText = this.pauseOverlay.querySelector('p');
+    this.tutorialBanner = document.getElementById('tutorial-banner');
+    this.victoryStatsEl = document.getElementById('victory-stats');
+    this.victoryScoreEl = document.getElementById('victory-score');
+    this.victoryTimeEl = document.getElementById('victory-time');
+    this.playAgainBtn = document.getElementById('btn-play-again');
 
     this.pauseBtn.addEventListener('click', () => onTogglePause());
     this.restartBtn.addEventListener('click', () => onRestart());
+    this.playAgainBtn.addEventListener('click', () => onRestart());
   }
 
-  update({ score, time, level, progress, isPaused, isCompleted }) {
+  update({ score, time, level, progress, isPaused, isCompleted, showTutorial }) {
     this.scoreEl.textContent = Math.floor(score).toString();
     this.timerEl.textContent = this.formatTime(time);
     this.levelEl.textContent = level.toString();
@@ -29,14 +35,21 @@ export class HUD {
     this.progressTextEl.textContent = `${pct}%`;
 
     this.pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+    this.tutorialBanner.classList.toggle('hidden', !showTutorial);
 
     if (isCompleted) {
-      this.overlayTitle.textContent = 'Journey Complete!';
-      this.overlayText.textContent = 'Press Restart to sail again';
+      this.overlayTitle.textContent = 'Victory!';
+      this.overlayText.textContent = 'You navigated the river and reached the destination!';
+      this.victoryScoreEl.textContent = Math.floor(score).toString();
+      this.victoryTimeEl.textContent = this.formatTime(time);
+      this.victoryStatsEl.classList.remove('hidden');
+      this.playAgainBtn.classList.remove('hidden');
       this.pauseOverlay.classList.remove('hidden');
     } else {
       this.overlayTitle.textContent = 'Paused';
       this.overlayText.textContent = 'Press Pause or P to resume';
+      this.victoryStatsEl.classList.add('hidden');
+      this.playAgainBtn.classList.add('hidden');
       this.pauseOverlay.classList.toggle('hidden', !isPaused);
     }
   }
