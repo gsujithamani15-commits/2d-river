@@ -55,8 +55,12 @@ export class RiverEnvironment {
     this.collectibles = [];
     this.destination = { x: 0.5, y: 0.1, radius: 28 };
 
+    this.initDecorations();
     this.setLevel(1);
   }
+
+  initDecorations() {
+    this.reeds = [
 
   /**
    * Configures the two-step river layout:
@@ -128,8 +132,6 @@ export class RiverEnvironment {
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     }
   }
-
-    this.reeds = [
       { side: 'left', y: 0.15, count: 5 },
       { side: 'left', y: 0.39, count: 6 },
       { side: 'left', y: 0.68, count: 5 },
