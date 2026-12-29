@@ -5,6 +5,7 @@ import { Camera } from './camera.js';
 import { HUD } from './hud.js';
 import { SoundManager } from './audio.js';
 import { EffectsManager } from './effects.js';
+import { WeatherSystem } from './weather.js';
 import {
   resolveRiverbankCollision,
   resolveRockCollisions,
@@ -30,6 +31,7 @@ export class Game {
     this.camera = new Camera(canvasManager.width, canvasManager.height);
     this.sound = new SoundManager();
     this.effects = new EffectsManager();
+    this.weather = new WeatherSystem();
     this.hud = new HUD({
       onStartGame: () => this.startGame(),
       onBeginLevel: () => this.beginLevel(),
@@ -199,6 +201,7 @@ export class Game {
 
   update(dt) {
     this.effects.update(dt);
+    this.weather.update(dt);
     if (this.screen !== 'playing') return;
 
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
@@ -300,5 +303,6 @@ export class Game {
     this.boat.render(ctx);
     this.effects.render(ctx);
     this.camera.restore(ctx);
+    this.weather.render(ctx, width, height);
   }
 }
