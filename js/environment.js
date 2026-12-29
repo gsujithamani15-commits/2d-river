@@ -50,6 +50,7 @@ export class RiverEnvironment {
     this.island = null;
     this.fallenLogs = [];
     this.rocks = [];
+    this.secretPassages = [];
     this.destination = { x: 0.5, y: 0.1, radius: 28 };
 
     this.setLevel(1);
@@ -72,6 +73,9 @@ export class RiverEnvironment {
       this.fallenLogs = [
         { x1: 0.32, y1: 0.25, x2: 0.44, y2: 0.28, radius: 9 },
       ];
+      this.secretPassages = [
+        { x: 0.26, y: 0.45, radius: 26, discovered: false, bonus: 300 },
+      ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     } else {
       this.island = {
@@ -89,6 +93,9 @@ export class RiverEnvironment {
       this.fallenLogs = [
         { x1: 0.28, y1: 0.42, x2: 0.38, y2: 0.45, radius: 9 },
         { x1: 0.61, y1: 0.26, x2: 0.71, y2: 0.23, radius: 9 },
+      ];
+      this.secretPassages = [
+        { x: 0.72, y: 0.55, radius: 26, discovered: false, bonus: 300 },
       ];
       this.destination = { x: 0.50, y: 0.10, radius: 28 };
     }
@@ -169,6 +176,7 @@ export class RiverEnvironment {
     this.drawWater(ctx, width, height);
     this.drawWaterCurrents(ctx, width, height);
     this.drawRiverbanks(ctx, width, height);
+    this.drawSecretPassages(ctx, width, height);
     if (this.island) {
       this.drawIsland(ctx, width, height);
     }
@@ -259,6 +267,72 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat entered any undiscovered secret passage.
+   * Returns total bonus points awarded this frame.
+   */
+  checkSecretPassages(boatX, boatY, width, height) {
+    let bonusAwarded = 0;
+    for (const passage of this.secretPassages) {
+      if (passage.discovered) continue;
+      const px = passage.x * width;
+      const py = passage.y * height;
+      if (Math.hypot(boatX - px, boatY - py) < passage.radius + 14) {
+        passage.discovered = true;
+        bonusAwarded += passage.bonus;
+      }
+    }
+    return bonusAwarded;
+  }
+
+  drawSecretPassages(ctx, width, height) {
+    for (const passage of this.secretPassages) {
+      const px = passage.x * width;
+      const py = passage.y * height;
+      const r = passage.radius;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      if (passage.discovered) {
+        // Revealed glowing secret cove
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${passage.bonus}`, 0, -r - 6);
+      } else {
+        // Concealed behind overhanging foliage/reeds with a subtle shimmer
+        const shimmer = 0.25 + 0.2 * Math.sin(this.time * 3);
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Overhanging concealing bushes
+        ctx.fillStyle = 'rgba(45, 106, 79, 0.88)';
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * 12, Math.sin(angle) * 12, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
   }
 
   drawRiverbanks(ctx, width, height) {
@@ -401,6 +475,72 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat entered any undiscovered secret passage.
+   * Returns total bonus points awarded this frame.
+   */
+  checkSecretPassages(boatX, boatY, width, height) {
+    let bonusAwarded = 0;
+    for (const passage of this.secretPassages) {
+      if (passage.discovered) continue;
+      const px = passage.x * width;
+      const py = passage.y * height;
+      if (Math.hypot(boatX - px, boatY - py) < passage.radius + 14) {
+        passage.discovered = true;
+        bonusAwarded += passage.bonus;
+      }
+    }
+    return bonusAwarded;
+  }
+
+  drawSecretPassages(ctx, width, height) {
+    for (const passage of this.secretPassages) {
+      const px = passage.x * width;
+      const py = passage.y * height;
+      const r = passage.radius;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      if (passage.discovered) {
+        // Revealed glowing secret cove
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${passage.bonus}`, 0, -r - 6);
+      } else {
+        // Concealed behind overhanging foliage/reeds with a subtle shimmer
+        const shimmer = 0.25 + 0.2 * Math.sin(this.time * 3);
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Overhanging concealing bushes
+        ctx.fillStyle = 'rgba(45, 106, 79, 0.88)';
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * 12, Math.sin(angle) * 12, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
   }
 
   drawFallenLogs(ctx, width, height) {
@@ -556,6 +696,72 @@ export class RiverEnvironment {
     ctx.restore();
   }
 
+  /**
+   * Checks if the boat entered any undiscovered secret passage.
+   * Returns total bonus points awarded this frame.
+   */
+  checkSecretPassages(boatX, boatY, width, height) {
+    let bonusAwarded = 0;
+    for (const passage of this.secretPassages) {
+      if (passage.discovered) continue;
+      const px = passage.x * width;
+      const py = passage.y * height;
+      if (Math.hypot(boatX - px, boatY - py) < passage.radius + 14) {
+        passage.discovered = true;
+        bonusAwarded += passage.bonus;
+      }
+    }
+    return bonusAwarded;
+  }
+
+  drawSecretPassages(ctx, width, height) {
+    for (const passage of this.secretPassages) {
+      const px = passage.x * width;
+      const py = passage.y * height;
+      const r = passage.radius;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      if (passage.discovered) {
+        // Revealed glowing secret cove
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${passage.bonus}`, 0, -r - 6);
+      } else {
+        // Concealed behind overhanging foliage/reeds with a subtle shimmer
+        const shimmer = 0.25 + 0.2 * Math.sin(this.time * 3);
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Overhanging concealing bushes
+        ctx.fillStyle = 'rgba(45, 106, 79, 0.88)';
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * 12, Math.sin(angle) * 12, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+
   drawReeds(ctx, width, height) {
     ctx.save();
     for (const group of this.reeds) {
@@ -616,6 +822,72 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat entered any undiscovered secret passage.
+   * Returns total bonus points awarded this frame.
+   */
+  checkSecretPassages(boatX, boatY, width, height) {
+    let bonusAwarded = 0;
+    for (const passage of this.secretPassages) {
+      if (passage.discovered) continue;
+      const px = passage.x * width;
+      const py = passage.y * height;
+      if (Math.hypot(boatX - px, boatY - py) < passage.radius + 14) {
+        passage.discovered = true;
+        bonusAwarded += passage.bonus;
+      }
+    }
+    return bonusAwarded;
+  }
+
+  drawSecretPassages(ctx, width, height) {
+    for (const passage of this.secretPassages) {
+      const px = passage.x * width;
+      const py = passage.y * height;
+      const r = passage.radius;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      if (passage.discovered) {
+        // Revealed glowing secret cove
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${passage.bonus}`, 0, -r - 6);
+      } else {
+        // Concealed behind overhanging foliage/reeds with a subtle shimmer
+        const shimmer = 0.25 + 0.2 * Math.sin(this.time * 3);
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Overhanging concealing bushes
+        ctx.fillStyle = 'rgba(45, 106, 79, 0.88)';
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * 12, Math.sin(angle) * 12, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
   }
 
   drawFlowers(ctx, width, height) {
@@ -720,5 +992,71 @@ export class RiverEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  /**
+   * Checks if the boat entered any undiscovered secret passage.
+   * Returns total bonus points awarded this frame.
+   */
+  checkSecretPassages(boatX, boatY, width, height) {
+    let bonusAwarded = 0;
+    for (const passage of this.secretPassages) {
+      if (passage.discovered) continue;
+      const px = passage.x * width;
+      const py = passage.y * height;
+      if (Math.hypot(boatX - px, boatY - py) < passage.radius + 14) {
+        passage.discovered = true;
+        bonusAwarded += passage.bonus;
+      }
+    }
+    return bonusAwarded;
+  }
+
+  drawSecretPassages(ctx, width, height) {
+    for (const passage of this.secretPassages) {
+      const px = passage.x * width;
+      const py = passage.y * height;
+      const r = passage.radius;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      if (passage.discovered) {
+        // Revealed glowing secret cove
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${passage.bonus}`, 0, -r - 6);
+      } else {
+        // Concealed behind overhanging foliage/reeds with a subtle shimmer
+        const shimmer = 0.25 + 0.2 * Math.sin(this.time * 3);
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Overhanging concealing bushes
+        ctx.fillStyle = 'rgba(45, 106, 79, 0.88)';
+        for (let i = 0; i < 4; i++) {
+          const angle = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * 12, Math.sin(angle) * 12, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
   }
 }

@@ -140,6 +140,12 @@ export class Game {
 
     this.camera.follow(this.boat.x, this.boat.y, dt, width, height);
 
+    // Check secret river passages
+    const secretBonus = this.environment.checkSecretPassages(this.boat.x, this.boat.y, width, height);
+    if (secretBonus > 0) {
+      this.score += secretBonus;
+    }
+
     // Check destination reached
     const destX = this.environment.destination.x * width;
     const destY = this.environment.destination.y * height;
